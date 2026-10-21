@@ -25,6 +25,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { SITE_URL, absolute, pages, site } from '../src/data/seo.js'
 import { ROUTES } from '../src/lib/anchors.js'
+import { iconLinks, iconProblems, imageInfo, largestSide } from './lib/favicon.mjs'
 import { repoRoot } from './lib/mark.mjs'
 
 const dist = join(repoRoot, 'dist')
@@ -486,6 +487,53 @@ if (!existsSync(vercelPath)) {
         fail(`vercel.json redireciona "${rule.source}", que também é rota de ROUTES — o link para essa seção nunca chegaria à página. Tire um dos dois.`)
       }
     }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  7c · FAVICON — os requisitos do Google (scripts/lib/favicon.mjs)          */
+/*                                                                            */
+/*  O Google lê o ícone do <head> da HOME. Aqui cada declaração é aberta e    */
+/*  conferida: arquivo publicado, imagem de verdade, quadrada, `sizes` certo  */
+/*  — e pelo menos uma maior que 48×48, como a documentação recomenda.        */
+/* -------------------------------------------------------------------------- */
+{
+  const head = html.slice(0, html.indexOf('</head>'))
+  const declared = iconLinks(head)
+  if (iconLinks(html.slice(html.indexOf('</head>'))).length) {
+    warn('há <link rel="icon"> fora do <head> — o Google só lê o ícone declarado no <head> da home.')
+  }
+  if (!declared.length) fail('a home não declara nenhum favicon (<link rel="icon"> no <head>) — o Google não teria ícone para o resultado.')
+
+  const infos = []
+  for (const link of declared) {
+    if (!link.href.startsWith('/') || link.href.startsWith('//')) {
+      warn(`favicon "${link.href}" fora do site: o Google aceita, mas o check só confere arquivos publicados.`)
+      continue
+    }
+    const file = join(dist, link.href.split(/[?#]/)[0])
+    if (!existsSync(file) || !statSync(file).isFile()) {
+      fail(`favicon ${link.href} (rel="${link.rel}") não foi publicado em dist/.`)
+      continue
+    }
+    const info = imageInfo(readFileSync(file))
+    infos.push(info)
+    for (const problem of iconProblems(info, link.sizes)) fail(`favicon ${link.href}: ${problem}.`)
+  }
+
+  const ico = join(dist, 'favicon.ico')
+  if (existsSync(ico)) {
+    const info = imageInfo(readFileSync(ico))
+    if (info?.format !== 'ICO') fail('dist/favicon.ico não é um arquivo ICO válido.')
+    else for (const problem of iconProblems(info)) fail(`favicon.ico: ${problem}.`)
+  }
+
+  const largest = largestSide(infos)
+  if (declared.length && largest <= 48) {
+    warn(`o maior favicon declarado tem ${largest}px — o Google recomenda maior que 48×48.`)
+  }
+  if (declared.length && infos.length === declared.length && infos.every(Boolean)) {
+    note(`favicon: ${declared.length} declarações no <head>, todas imagens quadradas publicadas; maior ${largest}×${largest} (o Google recomenda > 48) · favicon.ico válido`)
   }
 }
 

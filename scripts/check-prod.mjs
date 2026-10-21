@@ -24,6 +24,7 @@ import { readFileSync } from 'node:fs'
 import { connect } from 'node:tls'
 import { SITE_URL, absolute } from '../src/data/seo.js'
 import { ROUTES } from '../src/lib/anchors.js'
+import { iconLinks, iconProblems, imageInfo, largestSide } from './lib/favicon.mjs'
 
 const base = (process.argv[2] ?? SITE_URL).replace(/\/+$/, '')
 const production = base === SITE_URL
@@ -47,16 +48,21 @@ const USER_AGENT = 'lzdev-check-prod/1.0 (verificacao tecnica do proprio site)'
    e o valor nunca é impresso. */
 const BYPASS = production ? '' : (process.env.VERCEL_AUTOMATION_BYPASS_SECRET ?? '').trim()
 
-/** Uma requisição, SEM seguir redirecionamento — o salto é parte do teste. */
-async function request(url, { method = 'GET' } = {}) {
+/**
+ * Uma requisição, SEM seguir redirecionamento — o salto é parte do teste.
+ * `ua` troca o user-agent (o favicon é testado como o Googlebot o busca);
+ * `buffer` traz os bytes, para conferir imagem sem confiar no Content-Type.
+ */
+async function request(url, { method = 'GET', ua = USER_AGENT } = {}) {
   const response = await fetch(url, {
     method,
     redirect: 'manual',
-    headers: { 'user-agent': USER_AGENT, ...(BYPASS && { 'x-vercel-protection-bypass': BYPASS }) },
+    headers: { 'user-agent': ua, ...(BYPASS && { 'x-vercel-protection-bypass': BYPASS }) },
     signal: AbortSignal.timeout(20_000),
   })
-  const body = method === 'GET' ? await response.text() : ''
-  return { url, status: response.status, headers: response.headers, location: response.headers.get('location'), body }
+  const buffer = method === 'GET' ? Buffer.from(await response.arrayBuffer()) : Buffer.alloc(0)
+  const body = buffer.toString('utf8')
+  return { url, status: response.status, headers: response.headers, location: response.headers.get('location'), body, buffer }
 }
 
 /** Segue os redirecionamentos à mão, guardando cada salto. */
@@ -329,6 +335,54 @@ async function checkHeadersAndAssets(home) {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  6 · FAVICON — do jeito que o Google busca                                 */
+/*                                                                            */
+/*  Googlebot lê o <head> da home; Googlebot-Image baixa cada ícone. Cada     */
+/*  arquivo tem de chegar como imagem de verdade (não uma página de erro com  */
+/*  200), quadrada, e pelo menos um maior que 48×48. Regras em                */
+/*  scripts/lib/favicon.mjs. Status ≠ 200 já sai na lista de recursos acima.  */
+/* -------------------------------------------------------------------------- */
+const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
+const GOOGLEBOT_IMAGE = 'Googlebot-Image/1.0'
+
+async function checkFavicon(home) {
+  if (!home) return
+  const bot = await request(`${target}/`, { ua: GOOGLEBOT })
+  if (bot.status !== 200) fail(`a home respondeu ${bot.status} para o user-agent do Googlebot — o Google não leria o <head> com o favicon.`)
+
+  const declared = iconLinks(home.body.slice(0, home.body.indexOf('</head>')))
+  if (!declared.length) {
+    fail('a home publicada não declara favicon no <head> (<link rel="icon">).')
+    return
+  }
+
+  const infos = []
+  const problems = []
+  for (const link of declared) {
+    const icon = await request(new URL(link.href, `${target}/`).href, { ua: GOOGLEBOT_IMAGE })
+    if (icon.status !== 200) {
+      problems.push(`${link.href} respondeu ${icon.status} para Googlebot-Image`)
+      continue
+    }
+    const type = icon.headers.get('content-type') ?? ''
+    if (!type.startsWith('image/')) problems.push(`${link.href} servido como "${type}"`)
+    const info = imageInfo(icon.buffer)
+    infos.push(info)
+    for (const problem of iconProblems(info, link.sizes)) problems.push(`${link.href}: ${problem}`)
+  }
+
+  const ico = await request(`${target}/favicon.ico`, { ua: GOOGLEBOT_IMAGE })
+  if (ico.status === 200 && imageInfo(ico.buffer)?.format !== 'ICO') problems.push('/favicon.ico responde 200, mas não é um ICO válido')
+
+  for (const problem of problems) fail(`favicon: ${problem}.`)
+  const largest = largestSide(infos)
+  if (largest <= 48) warn(`o maior favicon publicado tem ${largest}px — o Google recomenda maior que 48×48.`)
+  if (!problems.length) {
+    note(`favicon: ${declared.length} declarações, todas imagens quadradas e acessíveis ao Googlebot-Image; maior ${largest}×${largest}${ico.status === 200 ? ' · /favicon.ico válido' : ''}`)
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 let blocked = false
 try {
   if (production) {
@@ -357,6 +411,7 @@ try {
     const home = await checkPages(locs)
     await checkRoutes()
     await checkHeadersAndAssets(home)
+    await checkFavicon(home)
   }
 } catch (error) {
   fail(`falha de rede: ${error.cause?.code ?? ''} ${error.message} — sem acesso à internet o teste de produção não roda.`)

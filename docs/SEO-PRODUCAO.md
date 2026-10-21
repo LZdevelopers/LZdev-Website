@@ -116,7 +116,8 @@ reprova o deploy na Vercel e o site no ar continua na versão anterior):
 - **hash da CSP** do `vercel.json` confere com o script inline do build (e avisa se ele tiver quebra de linha);
 - nenhum redirect do `vercel.json` cai sobre uma rota de `ROUTES` (a seção ficaria inalcançável);
 - preço, prazo ou número de vitrine sem comprovação ("30+", "100% de …") no texto da página reprovam o build;
-- aviso se `src/data/site.js` mudou depois do `lastmod` (só onde há `.git`; no build da Vercel é pulado).
+- aviso se `src/data/site.js` mudou depois do `lastmod` (só onde há `.git`; no build da Vercel é pulado);
+- **favicon pelos requisitos do Google** (`scripts/lib/favicon.mjs`): cada `<link rel="icon">` / `apple-touch-icon` do `<head>` publicado aponta para uma imagem de verdade (não HTML), quadrada, com `sizes` correto; `favicon.ico` é ICO válido; aviso se nenhum passar de 48×48.
 
 `npm run check:prod` (rede, só leitura — GET/HEAD):
 
@@ -125,7 +126,8 @@ reprova o deploy na Vercel e o site no ar continua na versão anterior):
 - robots e sitemap publicados; cada URL do sitemap responde 200, sem `X-Robots-Tag: noindex`, com canonical correto e conteúdo pré-renderizado; sem conteúdo misto `http://`;
 - rotas de seção 200; `/projetos/`, `/index.html` e as rotas aposentadas do `vercel.json` (`/numeros`) redirecionando; endereço inexistente com **404 real** (sem soft 404);
 - cabeçalhos de segurança, compressão, cache imutável nos assets;
-- todos os recursos e links internos da home (favicon, ícones, fontes, imagens, `srcset`, `og:image`, rotas) respondendo 200.
+- todos os recursos e links internos da home (favicon, ícones, fontes, imagens, `srcset`, `og:image`, rotas) respondendo 200;
+- favicon do jeito que o Google busca: a home com o user-agent do Googlebot, cada ícone declarado com o do Googlebot-Image — 200, `image/*`, imagem válida e quadrada.
 
 ---
 
@@ -291,6 +293,32 @@ passar a redirecionar. `googleSiteVerification` em `src/data/seo.js` continua
 
 Não existe forma legítima de automatizar a indexação ou "forçar" o Google — nada
 aqui tenta isso.
+
+### Favicon no resultado de pesquisa
+
+Documentação oficial (o endereço antigo `…/appearance/favicon` hoje dá 404):
+<https://developers.google.com/search/docs/appearance/favicon-in-search>.
+
+O que ela exige, e onde o site está (verificado em 21/10/2026):
+
+| Requisito do Google | Situação |
+|---|---|
+| `<link rel="icon">` (ou `apple-touch-icon`) no `<head>` da **home** | ✓ 4 `icon` (16, 32, 48, 180) + 1 `apple-touch-icon` (180) |
+| Quadrado, ≥ 8×8, recomendado **maior que 48×48** | ✓ todos quadrados; o de 180×180 atende à recomendação |
+| Formato aceito (BMP, GIF, ICO, PNG, JPEG, PPM, TIFF) | ✓ PNG; `favicon.ico` no branch (produção ainda dá 404) |
+| Googlebot rastreia a home, Googlebot-Image rastreia o arquivo | ✓ 200 para os dois user-agents, sem `robots.txt`, cookie ou `X-Robots-Tag` no caminho |
+| URL estável | ✓ os mesmos caminhos desde 11/08/2026 (commit `5951a28`) |
+| **Um favicon por nome de host**, tirado da home daquele host | ✗ `lzdev.com.br` (o canonical) responde 308 para `www` |
+
+O último item é a hipótese mais provável — **não confirmada** — para o ícone não
+aparecer: o Google procura o favicon na home do host que mostra no resultado, e
+a home de `lzdev.com.br` hoje é um redirecionamento para outro host. A correção
+é a da seção 4. Depois dela e do deploy, pedir a indexação da home uma vez e
+esperar: a própria documentação fala em "vários dias a várias semanas" e diz
+que o favicon **não tem garantia** de aparecer, mesmo com tudo certo.
+
+Para confirmar qual host o Google mostra, pesquise `site:lzdev.com.br` no Google
+e veja o endereço sob o título, ou use a Inspeção de URL com as duas versões.
 
 ---
 
