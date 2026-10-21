@@ -4,10 +4,13 @@ Auditoria técnica de 20/10/2026: o que foi encontrado, o que mudou no código, 
 que depende de painel (Vercel, Cloudflare, Google) e como verificar cada coisa.
 
 > **Resumo em uma linha:** o código estava bem encaminhado (prerender, sitemap
-> gerado, 404 real, JSON-LD honesto). O problema mais grave **não está no
-> código**: na Vercel, `lzdev.com.br` redireciona para `www.lzdev.com.br`, ao
-> contrário do que o canonical, o sitemap e o robots declaram. Isso se corrige
-> no painel, em dois cliques (seção 4).
+> gerado, 404 real, JSON-LD honesto). O problema mais grave **não estava no
+> código**: na Vercel, `lzdev.com.br` redirecionava para `www.lzdev.com.br`, ao
+> contrário do que o canonical, o sitemap e o robots declaram (seção 4).
+>
+> **Situação em 21/10/2026:** as alterações estão em produção (`main` =
+> `d105618`) e o domínio foi corrigido no painel — `lzdev.com.br` responde 200
+> e `www` redireciona para ele com 308. `npm run check:prod`: **0 erros**.
 
 ---
 
@@ -137,6 +140,15 @@ reprova o deploy na Vercel e o site no ar continua na versão anterior):
 **Objetivo:** `https://lzdev.com.br/` responde 200 e `www.lzdev.com.br` redireciona
 para ele com 308.
 
+> **Feito em 21/10/2026.** Conferido em produção: as 4 variantes (`http`/`https` ×
+> raiz/`www`) com `/`, rotas, `/numeros`, `/index.html`, `favicon.ico`, sitemap,
+> robots e query string terminam em `https://lzdev.com.br/…`, só com 308, sem
+> loop. `http://www.lzdev.com.br/…` leva 2 saltos (a Vercel primeiro passa o
+> próprio `www` para HTTPS, depois aplica o redirect de domínio) — o
+> `check:prod` registra isso como aviso; não há configuração no código que o
+> encurte, e o Google segue a cadeia normalmente. **Não repita os passos abaixo**:
+> eles ficam como registro de como a configuração foi feita.
+
 Vercel → projeto do site → **Settings → Domains**. **A ordem importa:**
 
 1. **Primeiro** edite `lzdev.com.br`: remova o redirecionamento e conecte-o ao
@@ -225,6 +237,10 @@ enviado ao GitHub.
 5. Merge em `main` → deploy de produção.
 6. `npm run check:prod` → só o erro de domínio deve restar.
 7. Faça a troca de domínio (seção 4) → `npm run check:prod` → **0 erros**.
+
+Os passos 1 a 7 foram cumpridos em 21/10/2026 (o preview, protegido por login
+da Vercel, não foi testado por conteúdo: o `check:prod` passou a reconhecer a
+proteção, e a validação foi feita direto na produção, logo após o deploy).
 8. Se algo der errado: Vercel → Deployments → deploy anterior → **Instant
    Rollback**. O `vercel.json` vai junto com o deploy, então o rollback também
    desfaz os cabeçalhos.
@@ -306,17 +322,17 @@ O que ela exige, e onde o site está (verificado em 21/10/2026):
 |---|---|
 | `<link rel="icon">` (ou `apple-touch-icon`) no `<head>` da **home** | ✓ 4 `icon` (16, 32, 48, 180) + 1 `apple-touch-icon` (180) |
 | Quadrado, ≥ 8×8, recomendado **maior que 48×48** | ✓ todos quadrados; o de 180×180 atende à recomendação |
-| Formato aceito (BMP, GIF, ICO, PNG, JPEG, PPM, TIFF) | ✓ PNG; `favicon.ico` no branch (produção ainda dá 404) |
+| Formato aceito (BMP, GIF, ICO, PNG, JPEG, PPM, TIFF) | ✓ PNG; `favicon.ico` (16/32/48) publicado em 21/10/2026 |
 | Googlebot rastreia a home, Googlebot-Image rastreia o arquivo | ✓ 200 para os dois user-agents, sem `robots.txt`, cookie ou `X-Robots-Tag` no caminho |
 | URL estável | ✓ os mesmos caminhos desde 11/08/2026 (commit `5951a28`) |
-| **Um favicon por nome de host**, tirado da home daquele host | ✗ `lzdev.com.br` (o canonical) responde 308 para `www` |
+| **Um favicon por nome de host**, tirado da home daquele host | ✓ desde 21/10/2026: `lzdev.com.br` (o canonical) responde 200; antes, 308 para `www` |
 
-O último item é a hipótese mais provável — **não confirmada** — para o ícone não
-aparecer: o Google procura o favicon na home do host que mostra no resultado, e
-a home de `lzdev.com.br` hoje é um redirecionamento para outro host. A correção
-é a da seção 4. Depois dela e do deploy, pedir a indexação da home uma vez e
-esperar: a própria documentação fala em "vários dias a várias semanas" e diz
-que o favicon **não tem garantia** de aparecer, mesmo com tudo certo.
+O último item era a hipótese mais provável — **nunca confirmada** — para o ícone
+não aparecer: o Google procura o favicon na home do host que mostra no
+resultado, e a home de `lzdev.com.br` era um redirecionamento para outro host.
+Corrigido em 21/10/2026. Agora: pedir a indexação da home uma vez e esperar —
+a própria documentação fala em "vários dias a várias semanas" e diz que o
+favicon **não tem garantia** de aparecer, mesmo com tudo certo.
 
 Para confirmar qual host o Google mostra, pesquise `site:lzdev.com.br` no Google
 e veja o endereço sob o título, ou use a Inspeção de URL com as duas versões.
@@ -327,9 +343,7 @@ e veja o endereço sob o título, ou use a Inspeção de URL com as duas versõe
 
 | Pendência | Quem / onde | Impacto |
 |---|---|---|
-| **Inverter o domínio principal na Vercel** (seção 4) | Painel Vercel | Crítico para a indexação |
-| Publicar as alterações (seção 6) | Repositório / Vercel | Leva tudo desta auditoria ao ar |
-| Inspecionar a canônica e pedir indexação **uma vez** depois dos dois itens acima | Search Console | Inicia o rastreamento correto |
+| Inspecionar `https://lzdev.com.br/` e pedir indexação **uma vez** — o deploy e a troca de domínio (feitos em 21/10/2026) eram os pré-requisitos | Search Console | Inicia o rastreamento correto e o novo processamento do favicon |
 | (Opcional) Perfis **oficiais** da LZdev (Instagram, LinkedIn, GitHub da empresa). Quando existirem, entram em `contact.socials` e podem virar `sameAs` no JSON-LD da organização. Perfis pessoais não entram ali. | LZdev | Ajuda o Google a ligar o nome "LZdev" a esta empresa |
 | Links para `https://lzdev.com.br/` a partir do que a LZdev controla: rodapé "Desenvolvido por LZdev" nos sites publicados (o Global Time já tem "por LZdev"), portfólios e GitHub do Enzo e do Luis | LZdev | O principal sinal externo de descoberta e de marca |
 | (Opcional) Fotos reais e aprovadas do time (`team.members[].photo`; vazio mostra as iniciais) | LZdev | Confiança; nada de SEO técnico |
