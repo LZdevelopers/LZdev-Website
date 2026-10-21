@@ -128,7 +128,7 @@ reprova o deploy na Vercel e o site no ar continua na versão anterior):
 - cabeçalhos de segurança, compressão, cache imutável nos assets;
 - todos os recursos e links internos da home (favicon, ícones, fontes, imagens, `srcset`, `og:image`, rotas) respondendo 200;
 - favicon do jeito que o Google busca: a home com o user-agent do Googlebot, cada ícone declarado com o do Googlebot-Image — 200, `image/*`, imagem válida e quadrada;
-- **portfólio**: o endereço de cada projeto em `projects.items` abre com 200 e HTML (seguindo redirecionamento) — foi assim que Kimori e Tio Preto, fora do ar, teriam aparecido. O segredo de bypass do preview nunca é enviado a esses domínios.
+- **portfólio**: cada link externo da seção `#projetos` da página **publicada** (os botões "Abrir o site no ar" que o visitante vê) abre com 200 e HTML, seguindo redirecionamento. Em 21/10/2026 a produção tinha três, todos quebrados (Kimori 404, Brasil Time sem DNS, Tio Preto 404); o branch tem um, o Global Time. O segredo de bypass do preview nunca é enviado a esses domínios.
 
 ---
 

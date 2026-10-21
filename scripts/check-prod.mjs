@@ -390,27 +390,39 @@ async function checkFavicon(home) {
 /*  7 · PORTFÓLIO — o botão "Abrir o site no ar" abre?                        */
 /*                                                                            */
 /*  Kimori e Tio Preto saíram do portfólio respondendo "Application not       */
-/*  found", e nada aqui percebia. Cada `url` de projects.items tem de chegar  */
-/*  (seguindo redirecionamento) a uma página HTML com 200 — não a um erro da  */
-/*  hospedagem. São outros domínios: o segredo do preview não vai junto.      */
+/*  found", e nada aqui percebia. Cada link externo da seção #projetos da     */
+/*  página PUBLICADA — o botão que o visitante vê, e não a lista do           */
+/*  repositório — tem de chegar (seguindo redirecionamento) a uma página HTML */
+/*  com 200, e não a um erro da hospedagem. São outros domínios: o segredo do */
+/*  preview não vai junto.                                                    */
 /* -------------------------------------------------------------------------- */
-async function checkProjects() {
-  const live = projects.items.filter((project) => project.url)
+async function checkProjects(home) {
+  if (!home) return
+  const start = home.body.indexOf('id="projetos"')
+  if (start === -1) {
+    warn('a página publicada não tem a seção #projetos — o teste do portfólio não rodou.')
+    return
+  }
+  const section = home.body.slice(start, home.body.indexOf('</section>', start))
+  const ownHost = new URL(target).host
+  const links = [...new Set([...section.matchAll(/\shref="(https?:\/\/[^"]+)"/g)].map((m) => m[1]))].filter(
+    (url) => new URL(url).host !== ownHost
+  )
+  const nameOf = (url) => projects.items.find((project) => project.url === url)?.name
   const broken = []
-  for (const project of live) {
+  for (const url of links) {
+    const label = nameOf(url) ? `${nameOf(url)}: ${url}` : url
     try {
-      const { final, loop, tooMany } = await follow(project.url)
+      const { final, loop, tooMany } = await follow(url)
       const type = final.headers.get('content-type') ?? ''
-      if (loop || tooMany) broken.push(`${project.name}: ${project.url} entra em loop de redirecionamento`)
-      else if (final.status !== 200 || !type.includes('text/html')) {
-        broken.push(`${project.name}: ${project.url} respondeu ${final.status} (${type || 'sem Content-Type'})`)
-      }
+      if (loop || tooMany) broken.push(`${label} entra em loop de redirecionamento`)
+      else if (final.status !== 200 || !type.includes('text/html')) broken.push(`${label} respondeu ${final.status} (${type || 'sem Content-Type'})`)
     } catch (error) {
-      broken.push(`${project.name}: ${project.url} não respondeu (${error.cause?.code ?? error.name})`)
+      broken.push(`${label} não respondeu (${error.cause?.code ?? error.name})`)
     }
   }
   for (const message of broken) fail(`projeto do portfólio fora do ar — ${message}. O botão "Abrir o site no ar" leva a um erro; tire o projeto de projects.items ou corrija o endereço.`)
-  if (live.length && !broken.length) note(`portfólio: ${live.length} projeto(s) no ar, todos abrindo com 200 (${live.map((p) => p.name).join(', ')})`)
+  if (links.length && !broken.length) note(`portfólio: ${links.length} link(s) de projeto na página publicada, todos abrindo com 200 (${links.join(', ')})`)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -443,7 +455,7 @@ try {
     await checkRoutes()
     await checkHeadersAndAssets(home)
     await checkFavicon(home)
-    await checkProjects()
+    await checkProjects(home)
   }
 } catch (error) {
   fail(`falha de rede: ${error.cause?.code ?? ''} ${error.message} — sem acesso à internet o teste de produção não roda.`)
