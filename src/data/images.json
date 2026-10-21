@@ -1,0 +1,44 @@
+{
+  "/projetos/kimori-korean-food.png": [
+    {
+      "src": "/projetos/kimori-korean-food-640.webp",
+      "width": 640
+    },
+    {
+      "src": "/projetos/kimori-korean-food-960.webp",
+      "width": 960
+    },
+    {
+      "src": "/projetos/kimori-korean-food-1280.webp",
+      "width": 1280
+    }
+  ],
+  "/projetos/horario-de-brasilia.png": [
+    {
+      "src": "/projetos/horario-de-brasilia-640.webp",
+      "width": 640
+    },
+    {
+      "src": "/projetos/horario-de-brasilia-960.webp",
+      "width": 960
+    },
+    {
+      "src": "/projetos/horario-de-brasilia-1280.webp",
+      "width": 1280
+    }
+  ],
+  "/projetos/tio-preto-barbearia.png": [
+    {
+      "src": "/projetos/tio-preto-barbearia-640.webp",
+      "width": 640
+    },
+    {
+      "src": "/projetos/tio-preto-barbearia-960.webp",
+      "width": 960
+    },
+    {
+      "src": "/projetos/tio-preto-barbearia-1280.webp",
+      "width": 1280
+    }
+  ]
+}

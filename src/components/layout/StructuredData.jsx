@@ -43,13 +43,18 @@ export function StructuredData() {
         '@type': 'Organization',
         '@id': orgId,
         name: site.name,
+        alternateName: site.alternateName,
         url: absolute('/'),
         description: site.description,
+        /* O logo do schema é o da PLACA PRETA, não o logo-mark-256.png da
+           página: aquele é a estrela branca sobre transparente, feita para o
+           fundo preto do site — e o Google mostra o logo da empresa sobre
+           fundo branco, onde ela simplesmente desaparece. */
         logo: {
           '@type': 'ImageObject',
-          url: absolute('/logo-mark-256.png'),
-          width: 256,
-          height: 256,
+          url: absolute('/icon-512.png'),
+          width: 512,
+          height: 512,
         },
         image: absolute(site.ogImage.path),
         email: contact.email,
@@ -77,14 +82,17 @@ export function StructuredData() {
         })),
       },
 
-      /* O SITE em si — é o nó que dá nome e idioma ao domínio. Sem
-         `SearchAction`: o site não tem busca interna, e declarar uma que não
-         existe é prometer ao Google um recurso inexistente. */
+      /* O SITE em si — é o nó que dá nome e idioma ao domínio, e é dele que o
+         Google tira o "nome do site" exibido acima do resultado (por isso
+         `name` e `alternateName`). Sem `SearchAction`: o site não tem busca
+         interna, e declarar uma que não existe é prometer ao Google um recurso
+         inexistente. */
       {
         '@type': 'WebSite',
         '@id': siteId,
         url: absolute('/'),
         name: site.name,
+        alternateName: site.alternateName,
         description: site.description,
         inLanguage: site.lang,
         publisher: { '@id': orgId },

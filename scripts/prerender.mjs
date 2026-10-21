@@ -15,6 +15,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { ROUTES } from '../src/lib/anchors.js'
 import { repoRoot } from './lib/mark.mjs'
 
 const dist = join(repoRoot, 'dist')
@@ -30,23 +31,18 @@ if (!html.includes(target)) {
   throw new Error(`dist/index.html não tem ${target} — o prerender não sabe onde escrever`)
 }
 
-writeFileSync(indexPath, html.replace(target, `<div id="root">${app}</div>`), 'utf8')
+const rendered = html.replace(target, `<div id="root">${app}</div>`)
+writeFileSync(indexPath, rendered, 'utf8')
 
 // Cada URL de seção recebe uma cópia do HTML principal. Assim /projetos e os
 // demais destinos funcionam também em hospedagem estática pura, sem depender de
-// uma regra de rewrite do servidor.
-const sectionRoutes = [
-  'servicos',
-  'projetos',
-  'tecnologias',
-  'custo-invisivel',
-  'diferenciais',
-  'equipe',
-  'numeros',
-  'faq',
-  'contato',
-]
-const rendered = html.replace(target, `<div id="root">${app}</div>`)
+// uma regra de rewrite do servidor. A lista sai de ROUTES (src/lib/anchors.js),
+// a mesma que o navegador usa para decidir para onde rolar — duas listas
+// escritas à mão eram uma rota nova esquecida em uma delas.
+//
+// A cópia é idêntica de propósito, inclusive no canonical: as rotas de seção
+// apontam para a raiz e o Google consolida tudo nela.
+const sectionRoutes = Object.keys(ROUTES).filter((path) => path !== '/').map((path) => path.slice(1))
 for (const route of sectionRoutes) {
   const routeDir = join(dist, route)
   mkdirSync(routeDir, { recursive: true })

@@ -1,4 +1,5 @@
 import { projects } from '../../data/site'
+import optimized from '../../data/images.json'
 import { Button } from '../primitives/Button'
 import { Carousel } from '../primitives/Carousel'
 import { brandColors, Icon, techIcons } from '../primitives/Icon'
@@ -17,23 +18,49 @@ import { Section, SectionHeader } from '../primitives/Section'
  * elas chegarem.
  */
 
-/** Moldura da captura. Mostra a imagem real quando existe; senão, espera. */
+/**
+ * Largura que a moldura ocupa na tela, para o navegador escolher a variante
+ * WebP certa ANTES de saber o layout: a coluna da captura no desktop (≈560px),
+ * e o card inteiro menos os respiros no tablet e no celular.
+ */
+const SHOT_SIZES = '(min-width: 1024px) 560px, (min-width: 640px) calc(100vw - 172px), calc(100vw - 84px)'
+
+/**
+ * Moldura da captura. Mostra a imagem real quando existe; senão, espera.
+ *
+ * Com variantes em src/data/images.json (geradas por `npm run images`), a
+ * captura vira um <picture>: o navegador baixa só o WebP na largura da tela, e
+ * o PNG original fica como reserva para quem não entende WebP. `contents` tira
+ * o <picture> do layout — quem continua sendo dimensionado pela moldura é o
+ * <img>, exatamente como antes.
+ */
 function ProjectShot({ image, shot, name }) {
+  const variants = image ? optimized[image] : null
+
   return (
     <div className="relative aspect-16/10 overflow-hidden rounded-[1rem] border border-white/10 bg-surface-2 lg:aspect-auto lg:h-full">
       {image ? (
-        <img
-          src={image}
-          alt={`Interface do projeto ${name}`}
-          /* Dimensão real do arquivo, vinda de `shot` no data/site.js: reserva o
-             espaço antes da imagem chegar — sem isso o card salta quando ela
-             carrega. A moldura tem proporção própria e recorta por cima. */
-          width={shot?.width}
-          height={shot?.height}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]"
-        />
+        <picture className="contents">
+          {variants ? (
+            <source
+              type="image/webp"
+              srcSet={variants.map((variant) => `${variant.src} ${variant.width}w`).join(', ')}
+              sizes={SHOT_SIZES}
+            />
+          ) : null}
+          <img
+            src={image}
+            alt={`Interface do projeto ${name}`}
+            /* Dimensão real do arquivo, vinda de `shot` no data/site.js: reserva o
+               espaço antes da imagem chegar — sem isso o card salta quando ela
+               carrega. A moldura tem proporção própria e recorta por cima. */
+            width={shot?.width}
+            height={shot?.height}
+            loading="lazy"
+            decoding="async"
+            className="size-full object-cover transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]"
+          />
+        </picture>
       ) : (
         <div className="grid size-full place-items-center bg-[radial-gradient(120%_90%_at_50%_0%,rgb(255_255_255/0.05),transparent_65%)] p-6 text-center">
           <div>

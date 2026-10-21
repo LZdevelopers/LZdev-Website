@@ -58,10 +58,14 @@
          desligá-lo depois (regra `.js [data-reveal]` em src/styles/index.css).
          Sem JavaScript, tudo aparece de uma vez, sem animação — que é
          exactamente o comportamento correto. Sendo síncrono e no <head>, o
-         atributo já está lá quando o CSS é aplicado: nada pisca. -->
-    <script>
-      document.documentElement.classList.add('js')
-    </script>
+         atributo já está lá quando o CSS é aplicado: nada pisca.
+
+         UMA LINHA SÓ, sem espaço dentro da tag, e é obrigatório: a Content
+         Security Policy (vercel.json) libera este script pelo hash SHA-256 do
+         conteúdo. Uma quebra de linha muda o hash — e o checkout no Windows
+         (CRLF) e o build na Vercel (LF) produziriam dois hashes diferentes.
+         Mudou o script? O `npm run check` mostra o hash novo para o vercel.json. -->
+    <script>document.documentElement.classList.add('js')</script>
 
     <!-- SEO:START — bloco GERADO a partir de src/data/seo.js por `npm run seo`,
          que o `npm run build` executa antes de qualquer coisa. Editar aqui

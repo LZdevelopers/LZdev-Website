@@ -12,10 +12,19 @@
  *
  * Sai com código 1 se encontrar ERRO (algo quebrado) e 0 com AVISOS (algo a
  * melhorar), para poder virar etapa de CI sem travar o time por um aviso.
+ * O `npm run build` roda este check no fim: um erro aqui reprova o deploy na
+ * Vercel, e o site no ar continua sendo a versão anterior, que funcionava.
+ *
+ * Tudo aqui é LOCAL — nenhuma requisição de rede. O que só dá para conferir no
+ * servidor de verdade (redirecionamentos, status HTTP, cabeçalhos, certificado)
+ * está em scripts/check-prod.mjs (`npm run check:prod`).
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { SITE_URL, absolute, site } from '../src/data/seo.js'
+import { SITE_URL, absolute, pages, site } from '../src/data/seo.js'
+import { ROUTES } from '../src/lib/anchors.js'
 import { repoRoot } from './lib/mark.mjs'
 
 const dist = join(repoRoot, 'dist')
@@ -33,6 +42,29 @@ if (!existsSync(join(dist, 'index.html'))) {
 }
 
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
+
+/** Caminho sem a barra final — a mesma normalização de src/lib/anchors.js. */
+const normalize = (path) => (path.length > 1 ? path.replace(/\/+$/, '') : path)
+
+/**
+ * O caminho leva a algo publicado? Uma rota de ROUTES (que o prerender copia
+ * para dist/<rota>/index.html) ou um arquivo de dist/.
+ */
+const isPublished = (path) => {
+  const clean = normalize(decodeURI(path.split(/[?#]/)[0]))
+  if (Object.hasOwn(ROUTES, clean)) return true
+  const file = join(dist, clean.slice(1))
+  return existsSync(file) && statSync(file).isFile()
+}
+
+/** O arquivo de dist/ que o servidor entrega para um caminho de página. */
+const pageFile = (path) => {
+  const clean = normalize(path)
+  return clean === '/' ? join(dist, 'index.html') : join(dist, clean.slice(1), 'index.html')
+}
+
+const canonicalOf = (doc) => doc.match(/<link\s+rel="canonical"[^>]*href="([^"]*)"/)?.[1]
+const robotsMetaOf = (doc) => doc.match(/<meta\s+name="robots"[^>]*content="([^"]*)"/)?.[1] ?? ''
 
 /* -------------------------------------------------------------------------- */
 /*  1 · PRERENDER — o conteúdo chegou ao HTML?                                */
@@ -99,6 +131,14 @@ for (const [, attrs, inner] of anchors) {
     internal += 1
     const id = href.slice(1)
     if (!ids.has(id)) fail(`âncora "${href}" não existe na página (nenhum elemento com id="${id}").`)
+  } else if (href.startsWith('/') && !href.startsWith('//')) {
+    /* Link interno por caminho (/servicos, /projetos…): precisa cair numa rota
+       de ROUTES ou num arquivo publicado. Sem isto, um link para uma seção que
+       mudou de nome passava pelo check e virava 404 no ar. */
+    internal += 1
+    if (!isPublished(href)) {
+      fail(`link interno "${href}" não leva a nada publicado — não é rota de ROUTES (src/lib/anchors.js) nem arquivo em dist/.`)
+    }
   } else if (/^https?:\/\//.test(href)) {
     external += 1
     const target = attrs.match(/target="([^"]*)"/)?.[1]
@@ -106,11 +146,41 @@ for (const [, attrs, inner] of anchors) {
     if (target === '_blank' && !rel.includes('noopener')) {
       fail(`link externo abre em nova aba sem rel="noopener": ${href}`)
     }
-  } else if (!href.startsWith('mailto:') && !href.startsWith('tel:') && !href.startsWith('/')) {
+    if (href.startsWith('http://')) warn(`link externo sem HTTPS: ${href}`)
+  } else if (!href.startsWith('mailto:') && !href.startsWith('tel:')) {
     warn(`href com formato inesperado: ${href}`)
   }
 }
-note(`links: ${internal} internos (âncoras), ${external} externos, todos com destino`)
+note(`links: ${internal} internos (rotas e âncoras), ${external} externos, todos com destino`)
+
+/* As rotas de seção: o id que cada uma rola até existe, e a cópia do HTML que
+   o prerender gerou está lá — com o MESMO canonical da raiz. */
+for (const [path, id] of Object.entries(ROUTES)) {
+  if (!ids.has(id)) fail(`a rota ${path} rola até id="${id}", que não existe na página.`)
+  if (path === '/') continue
+  const file = pageFile(path)
+  if (!existsSync(file)) {
+    fail(`a rota ${path} não foi publicada (falta dist${path}/index.html) — o link responderia 404.`)
+    continue
+  }
+  const copy = readFileSync(file, 'utf8')
+  if (canonicalOf(copy) !== absolute('/')) {
+    fail(`dist${path}/index.html tem canonical "${canonicalOf(copy)}" — as rotas de seção precisam apontar para ${absolute('/')}.`)
+  }
+}
+note(`rotas de seção: ${Object.keys(ROUTES).length - 1} publicadas, todas com canonical para a raiz`)
+
+/* A página 404 é HTML solto (public/404.html): os links dela também. */
+if (existsSync(join(dist, '404.html'))) {
+  const notFound = readFileSync(join(dist, '404.html'), 'utf8')
+  if (!robotsMetaOf(notFound).includes('noindex')) fail('404.html sem <meta name="robots" content="noindex"> — se for servida com 200, vira soft 404 indexado.')
+  for (const [, href] of notFound.matchAll(/\shref="(\/[^"]*)"/g)) {
+    if (!isPublished(href)) fail(`404.html tem link para "${href}", que não existe.`)
+  }
+  for (const [, src] of notFound.matchAll(/\ssrc="(\/[^"]*)"/g)) {
+    if (!isPublished(src)) fail(`404.html carrega "${src}", que não existe no build.`)
+  }
+}
 
 /* -------------------------------------------------------------------------- */
 /*  4 · IMAGENS — alt sempre presente, dimensão declarada                     */
@@ -130,6 +200,22 @@ for (const attrs of images) {
 }
 note(`imagens: ${images.length}, todas com alt`)
 
+/* As variantes WebP dos <picture> (src/data/images.json): um srcset apontando
+   para arquivo que não existe é imagem quebrada justamente para quem tem o
+   navegador mais novo — o PNG de reserva nunca seria tentado. */
+let variants = 0
+/* `i`: o React escreve `srcSet`, e atributo HTML não diferencia maiúsculas. */
+for (const [, srcset] of html.matchAll(/<source\b[^>]*\ssrcset="([^"]*)"/gi)) {
+  for (const candidate of srcset.split(',')) {
+    const file = candidate.trim().split(/\s+/)[0]
+    variants += 1
+    if (file.startsWith('/') && !existsSync(join(dist, file.slice(1)))) {
+      fail(`srcset aponta para ${file}, que não existe no build — rode \`npm run images\`.`)
+    }
+  }
+}
+if (variants) note(`variantes responsivas: ${variants} arquivos de srcset, todos publicados`)
+
 /* -------------------------------------------------------------------------- */
 /*  5 · METADADOS                                                             */
 /* -------------------------------------------------------------------------- */
@@ -144,10 +230,21 @@ else if (description.length > 165) warn(`meta description com ${description.leng
 else if (description.length < 70) warn(`meta description com só ${description.length} caracteres — sobra espaço para explicar melhor.`)
 else note(`meta description: ${description.length} caracteres`)
 
-const canonical = html.match(/<link\s+rel="canonical"[^>]*href="([^"]*)"/)?.[1]
+const canonical = canonicalOf(html)
 if (!canonical) fail('sem <link rel="canonical">.')
 else if (!canonical.startsWith(SITE_URL)) fail(`canonical aponta para fora do domínio configurado (${canonical} ≠ ${SITE_URL}).`)
+else if (canonical !== absolute('/')) fail(`a home tem canonical "${canonical}" — precisa ser ela mesma, ${absolute('/')}.`)
 else note(`canonical: ${canonical}`)
+
+/* noindex acidental: o erro mais caro que uma linha de <head> pode causar. */
+const robotsMeta = robotsMetaOf(html)
+const directives = robotsMeta.toLowerCase().split(',').map((d) => d.trim())
+if (directives.includes('noindex') || directives.includes('none')) fail(`a home tem <meta name="robots" content="${robotsMeta}"> — ela sairia do Google.`)
+else note(`meta robots: "${robotsMeta || '(ausente — o padrão é indexar)'}"`)
+
+/* O mesmo endereço em todo lugar que declara "esta é a página". */
+const ogUrl = html.match(/<meta\s+property="og:url"[^>]*content="([^"]*)"/)?.[1]
+if (ogUrl && canonical && ogUrl !== canonical) fail(`og:url (${ogUrl}) diferente do canonical (${canonical}).`)
 
 if (!/<html[^>]+lang="pt-BR"/.test(html)) fail('o <html> não declara lang="pt-BR".')
 if (!/<meta\s+name="viewport"/.test(html)) fail('sem meta viewport — o site não se adapta ao celular.')
@@ -176,6 +273,36 @@ for (const [, raw] of blocks) {
     const data = JSON.parse(raw)
     const nodes = data['@graph'] ?? [data]
     note(`JSON-LD válido: ${nodes.map((n) => n['@type']).join(', ')}`)
+
+    if (data['@context'] !== 'https://schema.org') fail(`JSON-LD com @context "${data['@context']}" — o esperado é https://schema.org.`)
+    for (const node of nodes) {
+      if (!node['@type']) fail('existe um nó de JSON-LD sem @type.')
+      if (node['@id'] && !node['@id'].startsWith(SITE_URL)) fail(`@id "${node['@id']}" fora do domínio configurado.`)
+    }
+
+    /* Os três nós que dizem "quem é e onde está" precisam concordar com o
+       <head>: um WebPage com url diferente do canonical é a página dizendo
+       duas coisas sobre si mesma. */
+    const byType = (type) => nodes.find((n) => n['@type'] === type)
+    const org = byType('Organization')
+    const website = byType('WebSite')
+    const webpage = byType('WebPage')
+    if (!org) fail('JSON-LD sem Organization — é ele que diz ao Google quem é a LZdev.')
+    if (!website) fail('JSON-LD sem WebSite — é dele que sai o nome do site no resultado de busca.')
+    for (const node of [org, website, webpage].filter(Boolean)) {
+      if (node.url !== absolute('/')) fail(`${node['@type']}.url é "${node.url}" — precisa ser ${absolute('/')}, o canonical.`)
+    }
+    if (website && website.name !== site.name) fail(`WebSite.name é "${website.name}", e a marca é "${site.name}".`)
+
+    /* O logo precisa existir de verdade e ser legível sobre fundo branco —
+       é assim que o Google o mostra. */
+    const logo = org?.logo?.url ?? org?.logo
+    if (!logo) warn('Organization sem logo.')
+    else if (!logo.startsWith(SITE_URL) || !existsSync(join(dist, logo.slice(SITE_URL.length + 1)))) {
+      fail(`o logo do JSON-LD (${logo}) não existe no build.`)
+    } else {
+      note(`logo da organização publicado: ${logo.slice(SITE_URL.length)}`)
+    }
     /* Marcação de avaliação sem avaliação na página é o motivo nº 1 de punição
        manual de dados estruturados. Se um dia alguém adicionar, o check reclama. */
     if (raw.includes('aggregateRating') || raw.includes('"review"')) {
@@ -189,26 +316,168 @@ for (const [, raw] of blocks) {
 /* -------------------------------------------------------------------------- */
 /*  7 · ARQUIVOS QUE O BUSCADOR PROCURA                                       */
 /* -------------------------------------------------------------------------- */
-for (const file of ['robots.txt', 'sitemap.xml', 'site.webmanifest', '404.html', 'og-cover.png']) {
+for (const file of ['robots.txt', 'sitemap.xml', 'site.webmanifest', '404.html', 'og-cover.png', 'favicon.ico']) {
   if (!existsSync(join(dist, file))) fail(`dist/${file} não foi publicado.`)
 }
 
 if (existsSync(join(dist, 'robots.txt'))) {
   const robots = readFileSync(join(dist, 'robots.txt'), 'utf8')
-  if (!robots.includes(absolute('/sitemap.xml'))) fail('robots.txt não aponta para o sitemap do domínio configurado.')
-  if (/Disallow:\s*\/\s*$/m.test(robots)) fail('robots.txt tem "Disallow: /" — isso bloqueia o site inteiro.')
+  if (!/^User-agent:\s*\*\s*$/im.test(robots)) fail('robots.txt sem "User-agent: *" — as regras não se aplicam a ninguém.')
+  const sitemaps = [...robots.matchAll(/^Sitemap:\s*(\S+)\s*$/gim)].map((m) => m[1])
+  if (!sitemaps.includes(absolute('/sitemap.xml'))) fail('robots.txt não aponta para o sitemap do domínio configurado.')
+  for (const url of sitemaps) if (!url.startsWith(SITE_URL)) fail(`robots.txt declara um sitemap fora do domínio: ${url}`)
+  if (/^Disallow:\s*\/\s*$/im.test(robots)) fail('robots.txt tem "Disallow: /" — isso bloqueia o site inteiro.')
   if (/Disallow:.*\.(css|js)/i.test(robots)) fail('robots.txt bloqueia CSS ou JavaScript — o Google renderiza a página e veria um site quebrado.')
+  if (/^Disallow:\s*\/assets/im.test(robots)) fail('robots.txt bloqueia /assets — é lá que estão o CSS e o JavaScript.')
+  if (/^Noindex:/im.test(robots)) warn('robots.txt usa "Noindex:", que o Google não suporta desde 2019 — use a meta robots.')
+  note(`robots.txt: sem bloqueio de página, CSS ou JS · sitemap em ${sitemaps.join(', ')}`)
 }
 
 if (existsSync(join(dist, 'sitemap.xml'))) {
   const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8')
-  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
-  if (!locs.length) fail('sitemap.xml sem nenhuma <loc>.')
-  for (const loc of locs) {
+  const today = new Date().toISOString().slice(0, 10)
+
+  /* Estrutura: o que o protocolo exige (sitemaps.org) e o Search Console recusa
+     quando falta. Uma validação contra o XSD oficial está documentada em
+     docs/SEO-PRODUCAO.md; aqui fica o que dá para conferir sem rede. */
+  if (!sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) fail('sitemap.xml não começa com a declaração <?xml version="1.0" encoding="UTF-8"?>.')
+  if (!sitemap.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')) fail('sitemap.xml sem <urlset> com o namespace do protocolo.')
+  if (!/<\/urlset>\s*$/.test(sitemap)) fail('sitemap.xml não fecha o </urlset>.')
+  const blocks = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1])
+  if (blocks.length !== (sitemap.match(/<url>/g) ?? []).length) fail('sitemap.xml tem <url> sem fechamento.')
+  if (blocks.length > 50_000 || Buffer.byteLength(sitemap) > 50 * 1024 * 1024) fail('sitemap.xml passa do limite do protocolo (50 mil URLs ou 50 MB).')
+  if (/&(?!amp;|lt;|gt;|quot;|apos;)/.test(sitemap)) fail('sitemap.xml tem "&" sem escapar — XML inválido.')
+
+  const locs = []
+  for (const block of blocks) {
+    const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1]
+    const lastmod = block.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1]
+    if (!loc) {
+      fail('sitemap.xml tem um <url> sem <loc>.')
+      continue
+    }
+    locs.push(loc)
+
+    let url
+    try {
+      url = new URL(loc)
+    } catch {
+      fail(`sitemap lista "${loc}", que não é uma URL absoluta.`)
+      continue
+    }
     if (!loc.startsWith(SITE_URL)) fail(`sitemap lista ${loc}, fora do domínio configurado.`)
-    if (loc.includes('#')) fail(`sitemap lista uma âncora (${loc}) — âncora não é URL.`)
+    if (url.hash) fail(`sitemap lista uma âncora (${loc}) — âncora não é URL.`)
+    if (url.search) fail(`sitemap lista uma URL com parâmetro (${loc}).`)
+
+    /* A URL do sitemap precisa existir, ser a canônica DELA MESMA e poder ser
+       indexada. Qualquer uma das três falhando, o Search Console a reporta
+       como problema — e o sitemap perde credibilidade com o robô. */
+    const path = normalize(url.pathname)
+    if (path !== '/' && Object.hasOwn(ROUTES, path)) {
+      fail(`sitemap lista a rota de seção ${loc} — ela tem canonical para a raiz e não deve ser enviada.`)
+    }
+    const file = pageFile(path)
+    if (!existsSync(file)) {
+      fail(`sitemap lista ${loc}, mas não existe página publicada para ela (${file.slice(dist.length)}).`)
+    } else {
+      const doc = readFileSync(file, 'utf8')
+      if (canonicalOf(doc) !== loc) fail(`${loc} está no sitemap mas o canonical dela é "${canonicalOf(doc)}".`)
+      const meta = robotsMetaOf(doc).toLowerCase()
+      if (meta.includes('noindex') || meta.split(',').map((d) => d.trim()).includes('none')) {
+        fail(`${loc} está no sitemap e tem noindex.`)
+      }
+    }
+
+    if (lastmod) {
+      if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/.test(lastmod)) {
+        fail(`lastmod "${lastmod}" fora do formato W3C (AAAA-MM-DD).`)
+      } else if (lastmod.slice(0, 10) > today) {
+        fail(`lastmod "${lastmod}" está no futuro — data falsa ensina o Google a ignorar o campo.`)
+      }
+    }
   }
-  note(`sitemap: ${locs.length} URL(s) — ${locs.join(', ')}`)
+  if (!locs.length) fail('sitemap.xml sem nenhuma <loc>.')
+  if (new Set(locs).size !== locs.length) fail('sitemap.xml lista a mesma URL mais de uma vez.')
+  note(`sitemap: ${locs.length} URL(s), todas publicadas, autocanônicas e indexáveis — ${locs.join(', ')}`)
+}
+
+/* lastmod esquecido: o conteúdo (src/data/site.js) mudou num commit DEPOIS da
+   data declarada no sitemap. Só aviso, e só onde há histórico do git — no
+   build da Vercel o .git não existe, e a verificação é pulada em silêncio. */
+try {
+  const home = pages.find((page) => page.path === '/')
+  const changed = execFileSync('git', ['log', '-1', '--format=%cs', '--', 'src/data/site.js'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }).trim()
+  if (home && changed && changed > home.lastmod) {
+    warn(`src/data/site.js mudou em ${changed}, depois do lastmod da home (${home.lastmod}) — atualize \`pages\` em src/data/seo.js.`)
+  }
+} catch {
+  /* sem git: nada a comparar */
+}
+
+/* -------------------------------------------------------------------------- */
+/*  7b · vercel.json — a CSP libera o script inline que o build gerou?        */
+/*                                                                            */
+/*  A Content Security Policy libera o único script inline do site (a classe  */
+/*  `js` no <html>) pelo hash do conteúdo. Se alguém mudar uma vírgula desse  */
+/*  script e não atualizar o hash, o navegador o bloqueia em produção — sem   */
+/*  erro no build, sem nada na tela. Aqui o build reprova antes.              */
+/* -------------------------------------------------------------------------- */
+const vercelPath = join(repoRoot, 'vercel.json')
+if (!existsSync(vercelPath)) {
+  warn('vercel.json não existe — os cabeçalhos de segurança e de cache não serão aplicados.')
+} else {
+  let vercel
+  try {
+    vercel = JSON.parse(readFileSync(vercelPath, 'utf8'))
+  } catch (error) {
+    fail(`vercel.json inválido: ${error.message} — a Vercel recusaria o deploy.`)
+  }
+
+  if (vercel) {
+    const headerValue = (key) =>
+      (vercel.headers ?? [])
+        .flatMap((rule) => rule.headers ?? [])
+        .find((header) => header.key.toLowerCase() === key.toLowerCase())?.value
+    const csp = headerValue('Content-Security-Policy')
+
+    if (csp) {
+      const scriptSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src')) ?? ''
+      const documents = ['index.html', '404.html'].filter((file) => existsSync(join(dist, file)))
+      let inline = 0
+      for (const file of documents) {
+        const doc = readFileSync(join(dist, file), 'utf8')
+        /* Só script EXECUTÁVEL: com src externo ou bloco de dados (JSON-LD) a
+           CSP não se aplica ao conteúdo inline. */
+        for (const [, attrs, body] of doc.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+          if (/\ssrc=/.test(attrs) || /type="application\/ld\+json"/.test(attrs) || !body.trim()) continue
+          inline += 1
+          const hash = `'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`
+          if (!scriptSrc.includes(hash)) {
+            fail(`script inline de dist/${file} não está liberado na CSP do vercel.json — o navegador o bloquearia. Troque o hash em script-src por ${hash}.`)
+          }
+          if (/[\r\n]/.test(body)) {
+            warn(`o script inline de dist/${file} tem quebra de linha — o hash muda entre CRLF (Windows) e LF (Vercel). Deixe-o em uma linha só.`)
+          }
+        }
+      }
+      if (!/frame-ancestors/.test(csp)) warn('CSP sem frame-ancestors — o site pode ser embutido em iframe de terceiros.')
+      note(`vercel.json: CSP cobre ${inline} script(s) inline pelo hash`)
+    } else {
+      warn('vercel.json sem Content-Security-Policy.')
+    }
+
+    /* Redirecionamento de domínio mora no PAINEL da Vercel (Settings → Domains).
+       Um redirect por host aqui, somado ao do painel no sentido contrário, é
+       loop infinito — e o site inteiro fora do ar. */
+    const hostRules = (vercel.redirects ?? []).filter((rule) => (rule.has ?? []).some((condition) => condition.type === 'host'))
+    if (hostRules.length) {
+      warn('vercel.json tem redirect condicionado a host. Confirme que o painel da Vercel não redireciona no sentido contrário (loop).')
+    }
+  }
 }
 
 /* -------------------------------------------------------------------------- */

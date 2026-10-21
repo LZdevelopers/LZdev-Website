@@ -6,13 +6,15 @@
   "description": "Website institucional da LZdev - desenvolvimento de sites e sistemas web sob medida",
   "scripts": {
     "dev": "vite",
-    "build": "npm run seo && vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "build": "npm run seo && vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/check-seo.mjs",
     "preview": "vite preview",
     "check": "node scripts/check-seo.mjs",
+    "check:prod": "node scripts/check-prod.mjs",
     "seo": "node scripts/generate-seo.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "og": "node scripts/generate-og.mjs",
     "fonts": "node scripts/copy-fonts.mjs",
+    "images": "node scripts/optimize-images.mjs",
     "assets": "npm run icons && npm run og && npm run fonts"
   },
   "dependencies": {

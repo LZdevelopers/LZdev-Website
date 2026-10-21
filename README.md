@@ -28,16 +28,22 @@ para manter.
 ```bash
 npm install      # instala dependências
 npm run dev      # servidor de desenvolvimento
-npm run build    # build de produção em dist/ (inclui SEO + prerender)
+npm run build    # build de produção em dist/ (SEO + prerender + check)
 npm run preview  # serve o build para conferência
 npm run check    # revisão automática do build (links, headings, alt, SEO)
+npm run check:prod  # testes HTTP do site no ar (domínio, redirects, 404, cabeçalhos)
 
 npm run seo      # reescreve o <head>, robots.txt, sitemap.xml e o manifest
-npm run icons    # regera os ícones da marca a partir de brand/logo.png
+npm run icons    # regera os ícones da marca (e o favicon.ico) a partir de brand/logo.png
 npm run og       # regera a imagem de compartilhamento (og-cover.png)
 npm run fonts    # copia as fontes de node_modules para public/fonts
+npm run images   # gera os WebP das capturas de projeto (precisa de Chrome ou Edge)
 npm run assets   # icons + og + fonts de uma vez
 ```
+
+> **Produção, domínio e Search Console:** ver [`docs/SEO-PRODUCAO.md`](docs/SEO-PRODUCAO.md)
+> — diagnóstico, configuração da Vercel, procedimento de publicação e de
+> acompanhamento da indexação.
 
 ### O que o `npm run build` faz
 
@@ -46,6 +52,8 @@ npm run seo                     grava as meta tags, robots.txt, sitemap e manife
 vite build                      o bundle do site em dist/
 vite build --ssr entry-server   um bundle de servidor em dist-ssr/ (temporário)
 node scripts/prerender.mjs      renderiza a página dentro de dist/index.html
+                                (e copia para dist/<rota>/ cada rota de ROUTES)
+node scripts/check-seo.mjs      a revisão automática — um ERRO reprova o build
 ```
 
 O último passo é o que importa mais para o Google e para as redes sociais: sem
@@ -56,10 +64,13 @@ executam JavaScript** — para eles a página não teria um parágrafo, e os dad
 estruturados não existiriam. Depois do prerender o HTML sai do build com a página
 inteira dentro, e o React apenas hidrata o que já está na tela (`src/main.jsx`).
 
-Rode `npm run check` depois do build: ele lê `dist/` e reclama de âncora que não
-existe, link sem destino, imagem sem `alt`, heading pulando nível, `title`
-comprido, JSON-LD inválido, sitemap de outro domínio e `og:image` que não foi
-publicada. Sai com código 1 só em erro de verdade — serve como etapa de CI.
+O `npm run check` roda no fim de todo build: ele lê `dist/` e reclama de âncora
+ou rota que não existe, link sem destino, imagem sem `alt`, heading pulando
+nível, `title` comprido, `noindex` acidental, canonical inconsistente, JSON-LD
+inválido, sitemap fora do protocolo ou com URL não canônica, robots bloqueando
+algo, `og:image` não publicada e hash da CSP do `vercel.json` desatualizado. Sai
+com código 1 só em erro de verdade — e aí o deploy da Vercel falha, mantendo no
+ar a versão anterior.
 
 ## Onde mudar as coisas
 
@@ -137,18 +148,27 @@ enquanto `image` / `photo` estiverem vazios, o card desenha a moldura de espera
 
 ### Google Search Console
 
-1. Search Console → Adicionar propriedade → **prefixo de URL** → `https://lzdev.com.br`
-2. Escolha "Tag HTML" e copie **apenas** o valor do atributo `content`
-3. Cole em `googleSiteVerification` em `src/data/seo.js` e rode `npm run seo`
-4. Publique, valide no Search Console e envie `https://lzdev.com.br/sitemap.xml`
-
-Enquanto o valor for `null`, o `<head>` sai com um comentário no lugar da tag.
+O domínio já está verificado por DNS (propriedade do tipo Domínio) e o sitemap
+`https://lzdev.com.br/sitemap.xml` já foi enviado. Por isso
+`googleSiteVerification` em `src/data/seo.js` continua `null`: a tag HTML só seria
+necessária para verificar uma propriedade de prefixo de URL por outro método.
 **Nunca preencha com um valor inventado** — uma tag falsa não valida nada.
+
+Acompanhamento da indexação, status esperados e diagnóstico:
+[`docs/SEO-PRODUCAO.md`](docs/SEO-PRODUCAO.md), seção 7.
 
 ## Publicação
 
-O site é estático: sirva `dist/` em qualquer host. Dois detalhes de configuração
-que mudam o comportamento do Google:
+O site está na **Vercel**, com DNS na Cloudflare. O `vercel.json` define os
+cabeçalhos de segurança (CSP, nosniff, Referrer-Policy, proteção contra iframe),
+o cache de um ano dos assets com hash, `/projetos/` → `/projetos` e
+`/index.html` → `/`. **O host principal (`lzdev.com.br` × `www`) não fica no
+`vercel.json`, e sim no painel da Vercel** — ver
+[`docs/SEO-PRODUCAO.md`](docs/SEO-PRODUCAO.md), seção 4. Depois de cada deploy:
+`npm run check:prod`.
+
+O site é estático: `dist/` funciona em qualquer host. Dois detalhes de
+configuração que mudam o comportamento do Google:
 
 - **`404.html`** — Netlify, Vercel, GitHub Pages, Cloudflare Pages e Nginx
   (`error_page 404 /404.html;`) usam esse arquivo automaticamente. Ele é um HTML
@@ -163,32 +183,39 @@ que mudam o comportamento do Google:
 
 ```
 brand/logo.png           arte original da marca (fonte dos ícones, NÃO publicada)
+docs/SEO-PRODUCAO.md     produção: domínio, Vercel, Search Console, verificações
+vercel.json              cabeçalhos de segurança e cache, barra final, /index.html
 public/
 ├─ 404.html              página de erro, com CSS embutido (não depende do bundle)
 ├─ fonts/                as duas famílias em .woff2 (subconjunto latino)
 ├─ diferenciais/         as ilustrações SVG da seção Diferenciais
 ├─ marcas/               logo que não cabe em SVG inline (Composer)
-└─ …                     ícones, og-cover.png, robots.txt, sitemap.xml e o
-                         manifest — todos GERADOS, não edite à mão
+├─ projetos/             capturas em PNG + variantes WebP (`npm run images`)
+└─ …                     ícones, favicon.ico, og-cover.png, robots.txt,
+                         sitemap.xml e o manifest — todos GERADOS, não edite à mão
 scripts/
 ├─ lib/png.mjs           codec de PNG sem dependências
 ├─ lib/mark.mjs          recorte e reamostragem da arte da marca
-├─ generate-icons.mjs    favicons, apple-touch-icon e ícones do manifest
+├─ generate-icons.mjs    favicons, favicon.ico, apple-touch-icon e ícones do manifest
 ├─ generate-og.mjs       public/og-cover.png (1200x630)
 ├─ generate-seo.mjs      <head>, robots.txt, sitemap.xml, site.webmanifest
 ├─ copy-fonts.mjs        as duas fontes latinas para public/fonts
+├─ optimize-images.mjs   WebP responsivo das capturas, via Chrome/Edge local
 ├─ prerender.mjs         injeta o HTML renderizado em dist/index.html
-└─ check-seo.mjs         revisão automática do build
+├─ check-seo.mjs         revisão automática do build (roda no `npm run build`)
+└─ check-prod.mjs        testes HTTP do site publicado
 src/
 ├─ data/
 │  ├─ site.js            fonte única de conteúdo
-│  └─ seo.js             fonte única de metadados e do domínio
+│  ├─ seo.js             fonte única de metadados e do domínio
+│  └─ images.json        variantes WebP das capturas (gerado)
 ├─ styles/
 │  ├─ fonts.css          @font-face das duas famílias (subconjunto latino)
 │  ├─ index.css          tokens de design, utilities, keyframes
 │  ├─ hero.css           estilos exclusivos do Hero (variáveis --hero-*)
 │  └─ team.css           fundo discreto da seção Equipe
 ├─ hooks/                reveal, contador, scroll, seção ativa, altura da barra
+├─ lib/anchors.js        ROUTES (fonte única das rotas de seção) e a rolagem
 ├─ components/
 │  ├─ primitives/        Section, Reveal, Card, Button, Counter, Carousel, Icon
 │  ├─ layout/            Navbar, Footer, WhatsAppFab, GridBackdrop, Logo, StructuredData

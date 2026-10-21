@@ -14,6 +14,9 @@
  *     e desapareceria numa aba de navegador com tema claro.
  *   · icon-192 / icon-512 / icon-maskable-512 → os tamanhos que o
  *     site.webmanifest exige para o site poder ser instalado na tela inicial.
+ *     O icon-512 é também o logo da empresa nos dados estruturados.
+ *   · favicon.ico → os favicons 16/32/48 num contêiner só, para quem pede o
+ *     endereço clássico sem ler o <head>.
  *
  * Nos favicons pequenos entram os dois passos que salvam o traço fino: engrossar
  * antes de reduzir (`thicken`) e esticar o contraste depois (`contrast`). Sem
@@ -154,11 +157,58 @@ const artFor = (t) => {
   return thickened.get(radius)
 }
 
+const generated = new Map()
+
 for (const t of TARGETS) {
   let rgba = mark.resample(artFor(t), t.size, t.fill)
   if (t.contrast) rgba = contrast(rgba, ...t.contrast)
   if (t.plate) rgba = onPlate(t.size, rgba, { bleed: t.bleed })
   const png = encodePng(t.size, t.size, rgba)
   writeFileSync(join(publicDir, t.file), png)
+  generated.set(t.file, png)
   console.log(`${t.file.padEnd(24)} ${String(t.size).padStart(3)}px  ${(png.length / 1024).toFixed(1)} kB`)
 }
+
+/* -------------------------------------------------------------------------- */
+/*  favicon.ico                                                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * O /favicon.ico que ninguém linka, mas todo mundo pede.
+ *
+ * O <head> já declara os PNGs, e os navegadores atuais usam eles. Só que o
+ * endereço /favicon.ico continua sendo pedido por conta própria — por leitor de
+ * RSS, cliente de e-mail, encurtador de link, robô de busca e navegador antigo —
+ * e respondia 404, um erro a cada visita deles.
+ *
+ * O arquivo são os MESMOS três favicons de aba (16/32/48, já com o traço
+ * engrossado), empacotados num contêiner ICO. Desde o Windows Vista o ICO aceita
+ * PNG dentro, então nada é recodificado: são os bytes acima, com um índice na
+ * frente. Formato: cabeçalho de 6 bytes + uma entrada de 16 bytes por imagem.
+ */
+const ICO_FILES = ['favicon-16.png', 'favicon-32.png', 'favicon-48.png']
+const images = ICO_FILES.map((file) => ({ size: TARGETS.find((t) => t.file === file).size, png: generated.get(file) }))
+
+const header = Buffer.alloc(6)
+header.writeUInt16LE(0, 0) // reservado
+header.writeUInt16LE(1, 2) // 1 = ícone
+header.writeUInt16LE(images.length, 4)
+
+let offset = header.length + images.length * 16
+const entries = images.map(({ size, png }) => {
+  const entry = Buffer.alloc(16)
+  entry[0] = size // largura (0 significaria 256)
+  entry[1] = size // altura
+  entry[2] = 0 // paleta: nenhuma
+  entry[3] = 0 // reservado
+  entry.writeUInt16LE(1, 4) // planos
+  entry.writeUInt16LE(32, 6) // bits por pixel
+  entry.writeUInt32LE(png.length, 8)
+  entry.writeUInt32LE(offset, 12)
+  offset += png.length
+  return entry
+})
+
+const ico = Buffer.concat([header, ...entries, ...images.map((image) => image.png)])
+writeFileSync(join(publicDir, 'favicon.ico'), ico)
+console.log(`${'favicon.ico'.padEnd(24)} ${images.map((image) => image.size).join('/')}px  ${(ico.length / 1024).toFixed(1)} kB`)

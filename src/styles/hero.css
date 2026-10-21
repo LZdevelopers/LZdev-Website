@@ -908,6 +908,45 @@
 /* ==========================================================================
    6 · ANIMAÇÕES
    ========================================================================== */
+
+/* ENTRADA DO HERO: animação de CSS, e não o scroll reveal do resto da página.
+
+   O reveal global (`.js [data-reveal]` em index.css) começa em `opacity: 0` e
+   só termina quando o JavaScript baixa, hidrata a página e o
+   IntersectionObserver adiciona `.is-visible`. Abaixo da dobra isso não custa
+   nada. Aqui custa: o <h1> é o MAIOR texto da primeira tela, ou seja o
+   elemento de LCP, e o Chrome não conta como pintado um elemento com
+   opacidade zero. O LCP ficava amarrado a ~100 kB de JavaScript + hidratação
+   de 215 kB de HTML — num celular de entrada, segundos depois do texto já
+   estar no HTML.
+
+   Com o keyframe, a entrada começa assim que o CSS chega, sem esperar
+   ninguém: o mesmo fade com subida, os mesmos atrasos (`--reveal-delay`), a
+   mesma curva. O `.is-visible` que o observer ainda adiciona aqui não muda
+   nada — o estado final já é esse. Fica sob `.js` pelo mesmo motivo do reveal
+   global: sem JavaScript, nada de animação, e o texto aparece de imediato. */
+.js .hero [data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  animation: hero-enter-up 0.75s var(--ease-out-soft) calc(var(--reveal-delay, 0) * 1ms) both;
+}
+.js .hero [data-reveal='scale'] {
+  animation-name: hero-enter-scale;
+}
+@keyframes hero-enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+}
+@keyframes hero-enter-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+
 @keyframes hero-float {
   from {
     transform: translate3d(0, 7px, 0);
@@ -1115,7 +1154,8 @@
   .hero-halo,
   .hero-platform-core,
   .hero-swap,
-  .hero-act {
+  .hero-act,
+  .js .hero [data-reveal] {
     animation: none;
   }
   .hero-panel::after {

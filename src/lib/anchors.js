@@ -21,7 +21,17 @@
  * sem isso, quem navega por Tab continuaria no menu, e o próximo Tab voltaria
  * para o topo da página em vez de seguir dentro da seção que acabou de abrir.
  */
-const ROUTES = {
+/**
+ * Caminho → id da seção. É a FONTE ÚNICA das rotas do site: o prerender
+ * (scripts/prerender.mjs) cria uma cópia do HTML para cada caminho daqui, e o
+ * `npm run check` confere que todo link interno cai num deles e que cada id
+ * existe na página. Rota nova entra aqui, e só aqui.
+ *
+ * Todas as rotas de seção servem a MESMA página, com o canonical apontando
+ * para a raiz: são atalhos de rolagem, não páginas — por isso nenhuma delas
+ * entra no sitemap (ver src/data/seo.js).
+ */
+export const ROUTES = {
   '/': 'inicio',
   '/servicos': 'servicos',
   '/projetos': 'projetos',

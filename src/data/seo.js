@@ -10,7 +10,16 @@
  *     encontrar o domínio escrito à mão em algum lugar, é bug.
  */
 
-/** Domínio final, SEM barra no fim. Confirmado pela LZdev em 18/08/2026. */
+/**
+ * Domínio final, SEM barra no fim. Confirmado pela LZdev em 18/08/2026.
+ *
+ * ⚠️  Este endereço precisa responder 200 — e não redirecionar. Em 20/10/2026 a
+ *     Vercel estava configurada ao contrário (lzdev.com.br → 308 →
+ *     www.lzdev.com.br), o que deixa canonical, sitemap e robots apontando para
+ *     uma URL que redireciona. A correção é no painel da Vercel, não aqui: ver
+ *     docs/SEO-PRODUCAO.md. `npm run check:prod` acusa o problema enquanto ele
+ *     existir.
+ */
 export const SITE_URL = 'https://lzdev.com.br'
 
 /** URL absoluta de um caminho do site. `absolute('/')` → a home. */
@@ -18,6 +27,14 @@ export const absolute = (path = '/') => `${SITE_URL}${path.startsWith('/') ? pat
 
 export const site = {
   name: 'LZdev',
+  /**
+   * Outras grafias do nome, para o "nome do site" que o Google mostra acima do
+   * resultado (dados estruturados `WebSite.alternateName`). Só variação de
+   * escrita da própria marca — nunca um termo de busca disfarçado de nome.
+   * Maiúsculas não contam como variação: a busca não diferencia "LZDEV" de
+   * "LZdev".
+   */
+  alternateName: ['LZ Dev'],
   /** Idioma da página — usado no <html lang> e no og:locale. */
   lang: 'pt-BR',
   locale: 'pt_BR',
@@ -78,5 +95,13 @@ export const googleSiteVerification = null
  *
  * `changefreq` e `priority` ficam de fora de propósito: o Google ignora os dois
  * desde 2023, e sitemap com campo ignorado é só arquivo maior.
+ *
+ * `lastmod` é a data da última mudança de CONTEÚDO da página (AAAA-MM-DD), não
+ * a do último build. O Google só usa o campo enquanto ele for confiável: data
+ * que muda a cada deploy sem o texto mudar ensina o robô a ignorá-la. Mudou
+ * src/data/site.js? Atualize aqui — o `npm run check` avisa quando esquecer.
+ *
+ * As rotas de seção (/servicos, /projetos, …) NÃO entram: servem a mesma página
+ * com canonical para a raiz, e URL não canônica no sitemap é sinal contraditório.
  */
-export const pages = [{ path: '/', lastmod: '2026-08-18' }]
+export const pages = [{ path: '/', lastmod: '2026-10-20' }]

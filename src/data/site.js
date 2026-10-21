@@ -182,8 +182,18 @@ export const hero = {
     [{ text: 'sob medida.' }],
   ],
 
+  /**
+   * O subtítulo é a primeira frase da página que diz QUEM faz. Até aqui o nome
+   * da empresa só aparecia no logo, no rodapé e no e-mail — nenhuma frase do
+   * conteúdo dizia "a LZdev é/faz…", e é esse tipo de frase que liga a marca ao
+   * serviço para quem pesquisa o nome (o visitante e o Google).
+   *
+   * O comprimento foi medido: esta frase quebra no MESMO número de linhas que a
+   * anterior, de 360px a 1440px — por isso "sites institucionais" virou
+   * "sites" (o formato continua nomeado no card de Serviços e na description).
+   */
   subtitle:
-    'Landing pages, sites institucionais e sistemas de gestão feitos do zero para o seu processo — da tela ao banco de dados, com escopo fechado antes de começar.',
+    'A LZdev cria landing pages, sites e sistemas de gestão do zero para o seu processo — da tela ao banco de dados, com escopo fechado antes de começar.',
 
   /** O CTA primário sai de `primaryCta`: é o mesmo rótulo da barra e do envio. */
   secondaryCta: 'Ver projetos',
