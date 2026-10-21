@@ -58,7 +58,11 @@ function ProjectShot({ image, shot, name }) {
             height={shot?.height}
             loading="lazy"
             decoding="async"
-            className="size-full object-cover transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]"
+            /* Ancorada no topo: a moldura vai de 1,28 (desktop estreito) a 1,6
+               (celular), e o recorte pelo centro tirava primeiro o cabeçalho do
+               site — justo o que identifica o projeto. O zoom do hover cresce
+               para baixo pelo mesmo motivo. */
+            className="size-full origin-top object-cover object-top transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]"
           />
         </picture>
       ) : (

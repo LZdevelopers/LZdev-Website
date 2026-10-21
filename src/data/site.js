@@ -322,8 +322,11 @@ export const projects = {
    *
    * `shot`: a dimensão REAL do arquivo, só para o navegador reservar o espaço
    * antes da imagem chegar. As três capturas têm proporções diferentes (1,52,
-   * 1,60 e 2,10) e a moldura recorta com `object-cover`, então cravar um
+   * 1,44 e 2,10) e a moldura recorta com `object-cover`, então cravar um
    * tamanho único no componente descreveria errado dois dos três arquivos.
+   *
+   * A moldura recorta a partir do TOPO (ver ProjectShot): numa captura nova,
+   * deixe o cabeçalho do site no alto e nada importante nos cantos de baixo.
    *
    * `url`: endereço público do projeto no ar. VAZIO ESCONDE O BOTÃO, e é por
    * isso que ele existe assim: os quatro cards apontavam para `#`, um link que
@@ -342,13 +345,16 @@ export const projects = {
       url: 'https://kimori.lzdev.com.br',
     },
     {
-      name: 'Horário de Brasília',
+      name: 'Global Time',
       category: 'Ferramenta online',
-      image: '/projetos/horario-de-brasilia.png',
-      shot: { width: 1600, height: 1000 },
-      text: 'Ferramenta pública de consulta ao horário oficial de Brasília. Interface direta, precisa e leve o bastante para abrir instantaneamente em qualquer conexão.',
+      /* Recorte da coluna central do print de 1904×946: os cantos de baixo
+         ("Próximo feriado" e "Todas as ferramentas") apareciam cortados pela
+         metade na moldura, e o rodapé só somava altura vazia. */
+      image: '/projetos/global-time.png',
+      shot: { width: 1280, height: 890 },
+      text: 'Global Time é uma aplicação web para consultar horários, utilizar cronômetro e temporizador, com uma interface moderna, responsiva e intuitiva.',
       stack: ['HTML', 'CSS', 'JavaScript'],
-      url: 'https://brasil-time.lzdev.com.br',
+      url: 'https://global-time.lzdev.com.br',
     },
     {
       name: 'Tio Preto Barbearia',
