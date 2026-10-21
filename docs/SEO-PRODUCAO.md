@@ -127,7 +127,8 @@ reprova o deploy na Vercel e o site no ar continua na versão anterior):
 - rotas de seção 200; `/projetos/`, `/index.html` e as rotas aposentadas do `vercel.json` (`/numeros`) redirecionando; endereço inexistente com **404 real** (sem soft 404);
 - cabeçalhos de segurança, compressão, cache imutável nos assets;
 - todos os recursos e links internos da home (favicon, ícones, fontes, imagens, `srcset`, `og:image`, rotas) respondendo 200;
-- favicon do jeito que o Google busca: a home com o user-agent do Googlebot, cada ícone declarado com o do Googlebot-Image — 200, `image/*`, imagem válida e quadrada.
+- favicon do jeito que o Google busca: a home com o user-agent do Googlebot, cada ícone declarado com o do Googlebot-Image — 200, `image/*`, imagem válida e quadrada;
+- **portfólio**: o endereço de cada projeto em `projects.items` abre com 200 e HTML (seguindo redirecionamento) — foi assim que Kimori e Tio Preto, fora do ar, teriam aparecido. O segredo de bypass do preview nunca é enviado a esses domínios.
 
 ---
 

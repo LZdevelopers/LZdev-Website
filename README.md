@@ -145,7 +145,8 @@ satisfação) saiu em 21/10/2026: os números não tinham comprovação. O ender
 build se um número de vitrine desses voltar ao texto da página.
 
 Kimori Korean Food e Tio Preto Barbearia saíram do portfólio em 21/10/2026: as
-aplicações deixaram de responder. O portfólio só mostra projeto que abre.
+aplicações deixaram de responder. O portfólio só mostra projeto que abre — o
+`npm run check:prod` testa o endereço de cada um.
 
 **Link vazio nunca gera botão morto.** Uma rede em `contact.socials` só aparece
 com `href` preenchido; um projeto sem `url` mostra o selo "Publicação em breve"

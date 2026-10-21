@@ -23,6 +23,7 @@
 import { readFileSync } from 'node:fs'
 import { connect } from 'node:tls'
 import { SITE_URL, absolute } from '../src/data/seo.js'
+import { projects } from '../src/data/site.js'
 import { ROUTES } from '../src/lib/anchors.js'
 import { iconLinks, iconProblems, imageInfo, largestSide } from './lib/favicon.mjs'
 
@@ -43,10 +44,12 @@ const note = (message) => notes.push(message)
 const USER_AGENT = 'lzdev-check-prod/1.0 (verificacao tecnica do proprio site)'
 
 /* Preview protegido (Vercel → Settings → Deployment Protection): com o segredo
-   de "Protection Bypass for Automation" nesta variável, cada requisição o leva
-   no cabeçalho que a Vercel reconhece. Só em preview — a produção é pública —
-   e o valor nunca é impresso. */
+   de "Protection Bypass for Automation" nesta variável, cada requisição AO
+   PREVIEW o leva no cabeçalho que a Vercel reconhece. Só em preview — a
+   produção é pública —, só para o host testado — os sites dos projetos são de
+   outros domínios e nunca recebem o segredo — e o valor nunca é impresso. */
 const BYPASS = production ? '' : (process.env.VERCEL_AUTOMATION_BYPASS_SECRET ?? '').trim()
+const BYPASS_HOST = new URL(base).host
 
 /**
  * Uma requisição, SEM seguir redirecionamento — o salto é parte do teste.
@@ -54,10 +57,11 @@ const BYPASS = production ? '' : (process.env.VERCEL_AUTOMATION_BYPASS_SECRET ??
  * `buffer` traz os bytes, para conferir imagem sem confiar no Content-Type.
  */
 async function request(url, { method = 'GET', ua = USER_AGENT } = {}) {
+  const bypass = BYPASS && new URL(url).host === BYPASS_HOST
   const response = await fetch(url, {
     method,
     redirect: 'manual',
-    headers: { 'user-agent': ua, ...(BYPASS && { 'x-vercel-protection-bypass': BYPASS }) },
+    headers: { 'user-agent': ua, ...(bypass && { 'x-vercel-protection-bypass': BYPASS }) },
     signal: AbortSignal.timeout(20_000),
   })
   const buffer = method === 'GET' ? Buffer.from(await response.arrayBuffer()) : Buffer.alloc(0)
@@ -383,6 +387,33 @@ async function checkFavicon(home) {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  7 · PORTFÓLIO — o botão "Abrir o site no ar" abre?                        */
+/*                                                                            */
+/*  Kimori e Tio Preto saíram do portfólio respondendo "Application not       */
+/*  found", e nada aqui percebia. Cada `url` de projects.items tem de chegar  */
+/*  (seguindo redirecionamento) a uma página HTML com 200 — não a um erro da  */
+/*  hospedagem. São outros domínios: o segredo do preview não vai junto.      */
+/* -------------------------------------------------------------------------- */
+async function checkProjects() {
+  const live = projects.items.filter((project) => project.url)
+  const broken = []
+  for (const project of live) {
+    try {
+      const { final, loop, tooMany } = await follow(project.url)
+      const type = final.headers.get('content-type') ?? ''
+      if (loop || tooMany) broken.push(`${project.name}: ${project.url} entra em loop de redirecionamento`)
+      else if (final.status !== 200 || !type.includes('text/html')) {
+        broken.push(`${project.name}: ${project.url} respondeu ${final.status} (${type || 'sem Content-Type'})`)
+      }
+    } catch (error) {
+      broken.push(`${project.name}: ${project.url} não respondeu (${error.cause?.code ?? error.name})`)
+    }
+  }
+  for (const message of broken) fail(`projeto do portfólio fora do ar — ${message}. O botão "Abrir o site no ar" leva a um erro; tire o projeto de projects.items ou corrija o endereço.`)
+  if (live.length && !broken.length) note(`portfólio: ${live.length} projeto(s) no ar, todos abrindo com 200 (${live.map((p) => p.name).join(', ')})`)
+}
+
+/* -------------------------------------------------------------------------- */
 let blocked = false
 try {
   if (production) {
@@ -412,6 +443,7 @@ try {
     await checkRoutes()
     await checkHeadersAndAssets(home)
     await checkFavicon(home)
+    await checkProjects()
   }
 } catch (error) {
   fail(`falha de rede: ${error.cause?.code ?? ''} ${error.message} — sem acesso à internet o teste de produção não roda.`)
