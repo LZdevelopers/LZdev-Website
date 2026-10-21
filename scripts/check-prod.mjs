@@ -243,6 +243,7 @@ async function checkPages(locs) {
 /*  4 · ROTAS, 404 E DUPLICATAS                                               */
 /* -------------------------------------------------------------------------- */
 async function checkRoutes() {
+  const before = errors.length
   for (const path of Object.keys(ROUTES)) {
     if (path === '/') continue
     const page = await request(`${target}${path}`)
@@ -252,7 +253,8 @@ async function checkRoutes() {
     }
     if (canonicalOf(page.body) !== absolute('/')) fail(`${path}: canonical "${canonicalOf(page.body)}", esperado ${absolute('/')}.`)
   }
-  note(`rotas de seção: ${Object.keys(ROUTES).length - 1} respondem 200 com canonical para a raiz`)
+  /* O "ok" só sai se NENHUMA rota falhou — antes ele aparecia junto com os erros. */
+  if (errors.length === before) note(`rotas de seção: ${Object.keys(ROUTES).length - 1} respondem 200 com canonical para a raiz`)
 
   /* Barra final: /projetos/ e /projetos são duas URLs. O vercel.json
      (`trailingSlash: false`) junta as duas num 308. */
@@ -436,8 +438,11 @@ try {
     note(`modo preview (${base}): testes de domínio e certificado de ${canonicalHost} pulados${BYPASS ? ' · com bypass de proteção' : ''}`)
     const probe = await request(`${base}/`)
     /* Protegido, todo o resto testaria a tela de login da Vercel: um erro só,
-       com o caminho, em vez de dezenas de falsos. */
-    if (probe.status === 401 || probe.status === 403) {
+       com o caminho, em vez de dezenas de falsos. A proteção aparece de dois
+       jeitos — 401/403, ou (Vercel Authentication) um 302 para o login em
+       vercel.com/sso-api, que foi o que um preview real devolveu. */
+    const toVercelLogin = probe.status >= 300 && probe.status < 400 && /^https:\/\/vercel\.com\/(sso-api|login)/.test(probe.location ?? '')
+    if (probe.status === 401 || probe.status === 403 || toVercelLogin) {
       blocked = true
       fail(
         BYPASS
