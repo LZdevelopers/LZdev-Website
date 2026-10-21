@@ -77,7 +77,7 @@ Contraste dos tokens de texto: todos ≥ 4,5:1 nas superfícies em que aparecem.
 | `scripts/optimize-images.mjs` (novo) · `npm run images` | Gera os WebP com o Chrome/Edge local (sem dependência nova) e escreve `src/data/images.json`. |
 | `src/data/images.json` (novo) · `public/projetos/*-{640,960,1280}.webp` (novos) | Saída do script acima. |
 | `src/components/layout/StructuredData.jsx` | Logo da organização → `icon-512.png`; `alternateName` em `Organization` e `WebSite`. |
-| `src/data/seo.js` | `alternateName: ['LZ Dev']`; `lastmod` 2026-10-20; documentação do problema de domínio. |
+| `src/data/seo.js` | `alternateName: ['LZ Dev']`; `lastmod` 2026-10-21; documentação do problema de domínio. |
 | `src/data/site.js` | Subtítulo do Hero nomeia a marca (mesmo número de linhas, medido de 360 a 1440 px). |
 | `src/lib/anchors.js` | `ROUTES` exportado — fonte única das rotas. |
 | `scripts/prerender.mjs` | Cópias de rota geradas a partir de `ROUTES`. |

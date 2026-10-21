@@ -104,4 +104,4 @@ export const googleSiteVerification = null
  * As rotas de seção (/servicos, /projetos, …) NÃO entram: servem a mesma página
  * com canonical para a raiz, e URL não canônica no sitemap é sinal contraditório.
  */
-export const pages = [{ path: '/', lastmod: '2026-10-20' }]
+export const pages = [{ path: '/', lastmod: '2026-10-21' }]
