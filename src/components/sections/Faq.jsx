@@ -27,7 +27,11 @@ export function Faq() {
           <SectionHeader title={faq.title} align="left" />
 
           <Reveal delay={200}>
-            <div className="mt-8 flex gap-4 rounded-[var(--radius-card)] border border-white/8 bg-surface/45 p-6">
+            {/* Ícone ao lado do texto a partir de 350px; abaixo disso, em cima.
+                Lado a lado o cartão precisa de ~306px (respiro + ícone + o
+                botão, que não quebra linha), e um celular de 320px só tem 280:
+                a coluna esticava e a página ganhava rolagem horizontal. */}
+            <div className="mt-8 flex flex-col gap-4 rounded-[var(--radius-card)] border border-white/8 bg-surface/45 p-6 min-[350px]:flex-row">
               <span
                 className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/20 text-ink ring-1 ring-brand/30"
                 aria-hidden="true"

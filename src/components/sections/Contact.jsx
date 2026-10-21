@@ -279,8 +279,13 @@ export function Contact() {
     setSent(true)
   }
 
+  /* `overflow-x-clip`: no celular as duas colunas ocupam a largura toda, e a da
+     direita entra deslizando 26px da direita (Reveal `right`). Até ela entrar
+     na tela, esse deslocamento passava da borda e deixava a página inteira
+     arrastar 6px para o lado. `clip` (e não `hidden`) não cria contêiner de
+     rolagem — o `lg:sticky` da coluna continua grudando na janela. */
   return (
-    <Section id="contato" tight>
+    <Section id="contato" tight className="overflow-x-clip">
       <SectionHeader
         title={contactSection.title}
         subtitle={contactSection.subtitle}
