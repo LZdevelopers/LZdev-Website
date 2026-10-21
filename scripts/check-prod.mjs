@@ -3,6 +3,7 @@
  *
  *   npm run check:prod                                  → produção (SITE_URL)
  *   npm run check:prod -- https://<deploy>.vercel.app   → um preview da Vercel
+ *   (preview protegido: segredo de bypass em VERCEL_AUTOMATION_BYPASS_SECRET)
  *
  * O check local lê dist/ e garante que o HTML está certo. Este aqui pergunta ao
  * SERVIDOR: o domínio canônico responde 200 ou redireciona? O www cai no
@@ -40,12 +41,18 @@ const note = (message) => notes.push(message)
 
 const USER_AGENT = 'lzdev-check-prod/1.0 (verificacao tecnica do proprio site)'
 
+/* Preview protegido (Vercel → Settings → Deployment Protection): com o segredo
+   de "Protection Bypass for Automation" nesta variável, cada requisição o leva
+   no cabeçalho que a Vercel reconhece. Só em preview — a produção é pública —
+   e o valor nunca é impresso. */
+const BYPASS = production ? '' : (process.env.VERCEL_AUTOMATION_BYPASS_SECRET ?? '').trim()
+
 /** Uma requisição, SEM seguir redirecionamento — o salto é parte do teste. */
 async function request(url, { method = 'GET' } = {}) {
   const response = await fetch(url, {
     method,
     redirect: 'manual',
-    headers: { 'user-agent': USER_AGENT },
+    headers: { 'user-agent': USER_AGENT, ...(BYPASS && { 'x-vercel-protection-bypass': BYPASS }) },
     signal: AbortSignal.timeout(20_000),
   })
   const body = method === 'GET' ? await response.text() : ''
@@ -322,25 +329,35 @@ async function checkHeadersAndAssets(home) {
 }
 
 /* -------------------------------------------------------------------------- */
+let blocked = false
 try {
   if (production) {
     await checkDomain()
     await checkCertificate(canonicalHost)
     await checkCertificate(alternateHost)
   } else {
-    note(`modo preview (${base}): testes de domínio e certificado de ${canonicalHost} pulados`)
+    note(`modo preview (${base}): testes de domínio e certificado de ${canonicalHost} pulados${BYPASS ? ' · com bypass de proteção' : ''}`)
     const probe = await request(`${base}/`)
+    /* Protegido, todo o resto testaria a tela de login da Vercel: um erro só,
+       com o caminho, em vez de dezenas de falsos. */
     if (probe.status === 401 || probe.status === 403) {
-      fail(`${base}/ respondeu ${probe.status}: o preview está protegido (Vercel → Settings → Deployment Protection). Teste logado no navegador ou use um link de bypass.`)
+      blocked = true
+      fail(
+        BYPASS
+          ? `${base}/ respondeu ${probe.status} mesmo com VERCEL_AUTOMATION_BYPASS_SECRET — o segredo não confere com o do projeto (Settings → Deployment Protection → Protection Bypass for Automation).`
+          : `${base}/ respondeu ${probe.status}: o preview está protegido (Vercel → Settings → Deployment Protection). Rode com o segredo de "Protection Bypass for Automation" em VERCEL_AUTOMATION_BYPASS_SECRET, ou teste logado no navegador. Demais testes pulados.`
+      )
     }
   }
 
   /* Contra o host que REALMENTE responde: com o domínio canônico
      redirecionando, os testes de conteúdo rodam onde o conteúdo está. */
-  const locs = await checkRobotsAndSitemap()
-  const home = await checkPages(locs)
-  await checkRoutes()
-  await checkHeadersAndAssets(home)
+  if (!blocked) {
+    const locs = await checkRobotsAndSitemap()
+    const home = await checkPages(locs)
+    await checkRoutes()
+    await checkHeadersAndAssets(home)
+  }
 } catch (error) {
   fail(`falha de rede: ${error.cause?.code ?? ''} ${error.message} — sem acesso à internet o teste de produção não roda.`)
 }

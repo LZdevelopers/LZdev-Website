@@ -169,6 +169,7 @@ npm run build          # seo + vite + prerender + check (falha se houver ERRO)
 npm run check          # só o check local, sobre o dist/ existente
 npm run check:prod     # testes HTTP da produção (precisa de rede)
 npm run check:prod -- https://<deploy>.vercel.app   # o mesmo, num preview
+                       # (protegido? VERCEL_AUTOMATION_BYPASS_SECRET — seção 6)
 npm run seo            # reescreve <head>, robots.txt, sitemap.xml e manifest
 npm run images         # regenera os WebP das capturas (precisa de Chrome ou Edge;
                        # CHROME_PATH=... se estiver em outro lugar)
@@ -202,13 +203,19 @@ registre em `projects.items` e rode `npm run images`.
 
 ## 6. Publicar com segurança
 
-Nada foi publicado nem commitado por esta auditoria.
+As alterações estão commitadas no branch `seo-producao`, que ainda não foi
+enviado ao GitHub.
 
-1. Crie um branch e faça o commit das alterações (`git checkout -b seo-producao`).
+1. Branch e commits: `seo-producao` (feito).
 2. `git push -u origin seo-producao` → a Vercel cria um **preview** (o push é o que publica o preview).
+   A URL aparece no painel (Deployments) e no status do commit no GitHub.
 3. Rode `npm run check:prod -- <url-do-preview>`. Esperado: 0 erros. Se o preview
-   estiver protegido (401/403), teste pelo navegador logado ou com o link de
-   bypass da Vercel.
+   estiver protegido (401/403), o check para no primeiro teste e avisa. Para
+   testar assim mesmo: Vercel → Settings → Deployment Protection → **Protection
+   Bypass for Automation** → copie o segredo e rode, no PowerShell,
+   `$env:VERCEL_AUTOMATION_BYPASS_SECRET='<segredo>'; npm run check:prod -- <url-do-preview>`.
+   O valor nunca é impresso nem enviado à produção. Não o cole em arquivo do
+   repositório.
 4. Abra o preview no navegador → DevTools → Console: **nenhuma** mensagem
    "Refused to … Content Security Policy". (A barra de ferramentas da Vercel que
    aparece só em previews pode ser bloqueada pela CSP — não afeta produção.)
