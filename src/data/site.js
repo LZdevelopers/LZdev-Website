@@ -233,6 +233,8 @@ export const hero = {
 /*  Sprint Max, que saiu da página em 01/09/2026. A frase continua verdadeira  */
 /*  sobre o que a LZdev faz, mas nenhum projeto na tela a comprova hoje.       */
 /*    · caminho curto até o WhatsApp → Kimori e Tio Preto                     */
+/*  RESSALVA: Kimori e Tio Preto também saíram (21/10/2026, aplicações fora   */
+/*  do ar) — as duas linhas acima ficam pelo mesmo motivo da do Sprint Max.   */
 /*    · "sem template" e "o código é seu" → diferenciais e FAQ                */
 /*    · atendimento remoto em todo o Brasil → FAQ                             */
 /* -------------------------------------------------------------------------- */
@@ -306,7 +308,9 @@ export const services = {
 /* -------------------------------------------------------------------------- */
 export const projects = {
   title: 'Resultado entregue',
-  subtitle: 'Uma amostra do que já está no ar e em uso — do sistema de gestão completo à ferramenta pública.',
+  /* Sem "amostra" nem "do sistema completo à ferramenta": com um projeto na
+     tela, a frase prometia uma variedade que o visitante não encontra. */
+  subtitle: 'O que já está publicado — abra e confira no ar.',
 
   /**
    * Convite a rolar, exibido ao lado das setas até o visitante mexer no
@@ -316,14 +320,18 @@ export const projects = {
   hint: 'Arraste para o lado para ver os outros projetos',
 
   /**
-   * `image`: caminho de uma imagem em /public (ex.: '/projetos/kimori.png').
+   * `image`: caminho de uma imagem em /public (ex.: '/projetos/global-time.png').
    * Enquanto estiver vazio, o card mostra uma moldura de espera com o nome do
-   * projeto — nunca uma imagem quebrada.
+   * projeto — nunca uma imagem quebrada. Captura nova: rode `npm run images`.
    *
    * `shot`: a dimensão REAL do arquivo, só para o navegador reservar o espaço
-   * antes da imagem chegar. As três capturas têm proporções diferentes (1,52,
-   * 1,44 e 2,10) e a moldura recorta com `object-cover`, então cravar um
-   * tamanho único no componente descreveria errado dois dos três arquivos.
+   * antes da imagem chegar. Cada captura tem a sua proporção (a do Global Time
+   * é 1,44) e a moldura recorta com `object-cover`, então cravar um tamanho
+   * único no componente descreveria errado qualquer captura diferente.
+   *
+   * Kimori Korean Food e Tio Preto Barbearia saíram em 21/10/2026: as
+   * aplicações deixaram de responder ("Application not found") e o portfólio
+   * só mostra o que abre de verdade.
    *
    * A moldura recorta a partir do TOPO (ver ProjectShot): numa captura nova,
    * deixe o cabeçalho do site no alto e nada importante nos cantos de baixo.
@@ -336,15 +344,6 @@ export const projects = {
    */
   items: [
     {
-      name: 'Kimori Korean Food',
-      category: 'Website',
-      image: '/projetos/kimori-korean-food.png',
-      shot: { width: 1440, height: 950 },
-      text: 'Presença digital para restaurante de comida coreana: cardápio navegável, identidade marcante e caminho curto até o pedido pelo WhatsApp.',
-      stack: ['PHP', 'MySQL', 'JavaScript', 'CSS'],
-      url: 'https://kimori.lzdev.com.br',
-    },
-    {
       name: 'Global Time',
       category: 'Ferramenta online',
       /* Recorte da coluna central do print de 1904×946: os cantos de baixo
@@ -355,15 +354,6 @@ export const projects = {
       text: 'Global Time é uma aplicação web para consultar horários, utilizar cronômetro e temporizador, com uma interface moderna, responsiva e intuitiva.',
       stack: ['HTML', 'CSS', 'JavaScript'],
       url: 'https://global-time.lzdev.com.br',
-    },
-    {
-      name: 'Tio Preto Barbearia',
-      category: 'Sistema de agendamento',
-      image: '/projetos/tio-preto-barbearia.png',
-      shot: { width: 1920, height: 914 },
-      text: 'Sistema de agendamento para barbearia: o cliente cria conta, marca o horário pelo próprio site e consulta o catálogo de produtos — sem fila de mensagem para confirmar.',
-      stack: ['PHP', 'MySQL', 'Composer'],
-      url: 'https://tiopretobarbearia.lzdev.com.br',
     },
   ],
   /**

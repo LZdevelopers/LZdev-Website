@@ -102,7 +102,7 @@ export function Services() {
               /* py-1: 20px de alvo viram 28px. Ver o comentário do rodapé. */
               className="group inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-muted transition-colors duration-300 hover:text-ink"
             >
-              Ver projetos entregues
+              Ver projetos
               <Icon
                 name="arrowDown"
                 size={15}

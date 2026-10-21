@@ -118,6 +118,12 @@ export function Carousel({
     goTo(index + (event.key === 'ArrowRight' ? 1 : -1))
   }
 
+  /* Um item só não é carrossel: sem setas que não vão a lugar nenhum, sem um
+     pontinho solitário, sem convite a "ver os outros" e sem a faixa vazia à
+     direita que existe para mostrar o card seguinte. O item ocupa a largura
+     toda. (Os hooks acima rodam igual — o efeito sai cedo sem a trilha.) */
+  if (total <= 1) return <div className={className}>{total ? renderSlide(items[0], 0) : null}</div>
+
   const atStart = index === 0
   const atEnd = index === total - 1
 
