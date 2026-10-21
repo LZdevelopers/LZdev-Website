@@ -12,7 +12,7 @@ const YEAR = new Date().getFullYear()
 
 /**
  * Os links das duas colunas de `footer.columns` entram numa faixa única.
- * O rodapé não precisa reconstruir o mapa do site — a página tem dez seções e a
+ * O rodapé não precisa reconstruir o mapa do site — a página tem nove seções e a
  * navbar já leva a todas: aqui basta o atalho. Fundir as colunas apaga dois
  * títulos de seção e duas listas verticais, o que é quase metade da altura.
  */

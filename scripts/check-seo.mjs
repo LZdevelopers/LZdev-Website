@@ -477,25 +477,33 @@ if (!existsSync(vercelPath)) {
     if (hostRules.length) {
       warn('vercel.json tem redirect condicionado a host. Confirme que o painel da Vercel não redireciona no sentido contrário (loop).')
     }
+
+    /* Rota aposentada (ex.: /numeros, a seção que saiu da página) redireciona
+       para a raiz. Se ela voltar a ROUTES sem o redirect sair daqui, a Vercel
+       redireciona ANTES de servir a cópia — a seção fica inalcançável pelo link. */
+    for (const rule of vercel.redirects ?? []) {
+      if (!rule.has && Object.hasOwn(ROUTES, rule.source)) {
+        fail(`vercel.json redireciona "${rule.source}", que também é rota de ROUTES — o link para essa seção nunca chegaria à página. Tire um dos dois.`)
+      }
+    }
   }
 }
 
 /* -------------------------------------------------------------------------- */
 /*  8 · REGRAS DE CONTEÚDO — preço, prazo e estatística não confirmada        */
 /*                                                                            */
-/*  A varredura roda no HTML PUBLICADO, não no código-fonte: assim ela pega o  */
-/*  valor mesmo que ele venha de outro arquivo, de uma tradução ou de um CMS.   */
+/*  A varredura roda no HTML PUBLICADO, não no código-fonte: assim ela pega o */
+/*  valor mesmo que ele venha de outro arquivo, de uma tradução ou de um CMS. */
 /*                                                                            */
-/*  A severidade é POR REGRA, e não uma chave só para as três:                */
+/*  As três reprovam o build (`strict: true`). São decisão fechada da LZdev e */
+/*  o site está limpo das três — a trava existe para ninguém reintroduzir um  */
+/*  "a partir de R$", um "2 a 3 semanas" ou um "30+ projetos" sem perceber.   */
 /*                                                                            */
-/*    · PREÇO e PRAZO reprovam o build (`strict: true`). São decisão fechada   */
-/*      da LZdev e o site está limpo dos dois — a trava existe para ninguém    */
-/*      reintroduzir um "a partir de R$" ou um "2 a 3 semanas" sem perceber.   */
-/*    · ESTATÍSTICA apenas AVISA. Os números da seção "Nossos números" (30+,   */
-/*      20+, 10+, 100%) continuam no ar por decisão da LZdev e ainda não foram */
-/*      confirmados. O aviso mantém a pendência à vista sem travar o trabalho  */
-/*      de ninguém; vira `strict: true` no dia em que alguém confirmar os      */
-/*      valores, ou eles saírem.                                               */
+/*  ESTATÍSTICA só avisava enquanto a seção "Nossos números" (30+, 20+, 10+,  */
+/*  100%) estava no ar sem confirmação. A seção saiu em 21/10/2026 porque os  */
+/*  números não tinham lastro, e a regra virou trava como as outras duas. Um  */
+/*  número confirmado de verdade, quando existir, entra com a regra ajustada  */
+/*  de propósito — não por descuido.                                          */
 /* -------------------------------------------------------------------------- */
 
 /**
@@ -569,7 +577,7 @@ const CONTENT_RULES = [
   },
   {
     name: 'ESTATÍSTICA NÃO CONFIRMADA',
-    strict: false,
+    strict: true,
     /* "30+ projetos" · "100% de satisfação" · "10 anos de experiência" */
     pattern: /\b\d+\s?\+|\b\d{2,3}\s?% de \w+|\b\d+\s?anos de (?:experi[eê]ncia|mercado)/gi,
     why: 'número de vitrine sem alguém que confirme é o que uma revisão técnica derruba primeiro.',
@@ -590,7 +598,7 @@ for (const rule of CONTENT_RULES) {
   }
 }
 note(
-  `regras de conteúdo: ${clean} de ${CONTENT_RULES.length} limpas em ${(visibleText.length / 1024).toFixed(0)} kB de texto visível — preço e prazo reprovam o build, estatística não confirmada apenas avisa`
+  `regras de conteúdo: ${clean} de ${CONTENT_RULES.length} limpas em ${(visibleText.length / 1024).toFixed(0)} kB de texto visível — preço, prazo e estatística não confirmada reprovam o build`
 )
 
 /* -------------------------------------------------------------------------- */

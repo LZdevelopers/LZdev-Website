@@ -39,7 +39,6 @@ export const ROUTES = {
   '/custo-invisivel': 'custo-invisivel',
   '/diferenciais': 'diferenciais',
   '/equipe': 'equipe',
-  '/numeros': 'numeros',
   '/faq': 'faq',
   '/contato': 'contato',
 }

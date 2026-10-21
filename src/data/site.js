@@ -7,14 +7,17 @@
  *
  * Ordem das seções na página (App.jsx):
  *   1 Hero · 2 Serviços · 3 Projetos · 4 Tecnologias · 5 Custo invisível
- *   6 Diferenciais · 7 Equipe · 8 Números · 9 FAQ · 10 Contato
+ *   6 Diferenciais · 7 Equipe · 8 FAQ · 9 Contato
+ *
+ * A seção "Nossos números" (30+ projetos, 20+ clientes…) saiu em 21/10/2026:
+ * os números não tinham comprovação. Número de vitrine não volta sem dado que
+ * alguém confirme — o `npm run check` reprova o build se um "30+" reaparecer.
  *
  * ⚠️  Ainda pendente de dado real (nada foi inventado; cada ponto está marcado
  *     com `// FALTA` no lugar exato):
  *       · fotos do time
  *       · LinkedIn dos dois desenvolvedores
  *       · perfis próprios da LZdev (hoje o site usa os pessoais)
- *       · os números de `stats`, que ninguém confirmou
  *
  * ⚠️  O que o site OFERECE está em `services`, e essa lista é contrato: os dados
  *     estruturados (JSON-LD) são gerados a partir dela. Anunciar em schema um
@@ -674,48 +677,7 @@ export const team = {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  8 · NOSSOS NÚMEROS                                                        */
-/* -------------------------------------------------------------------------- */
-export const stats = {
-  title: 'Consistência que dá para medir',
-  subtitle:
-    'Sem número inflado para impressionar. É o que já foi entregue, está no ar e continua sendo mantido.',
-  items: [
-    {
-      icon: 'rocket',
-      value: 30,
-      suffix: '+',
-      label: 'Projetos entregues',
-      text: 'De landing pages a sistemas completos em produção.',
-    },
-    {
-      icon: 'users',
-      value: 20,
-      suffix: '+',
-      label: 'Clientes atendidos',
-      text: 'Negócios de segmentos e portes diferentes.',
-    },
-    {
-      icon: 'blocks',
-      value: 10,
-      suffix: '+',
-      label: 'Tecnologias dominadas',
-      text: 'Do front-end ao banco de dados e à infraestrutura.',
-    },
-    /* A métrica "Tempo médio de entrega · 3 sem." saiu daqui: era um prazo de
-       entrega publicado, e o site não publica prazo. */
-    {
-      icon: 'star',
-      value: 100,
-      suffix: '%',
-      label: 'Satisfação dos clientes',
-      text: 'Projetos aprovados e mantidos após a entrega.',
-    },
-  ],
-}
-
-/* -------------------------------------------------------------------------- */
-/*  9 · FAQ                                                                   */
+/*  8 · FAQ                                                                   */
 /* -------------------------------------------------------------------------- */
 export const faq = {
   title: 'As dúvidas que chegam antes do primeiro contato',
@@ -776,7 +738,7 @@ export const faq = {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 10 · FALE COM A GENTE                                                     */
+/*  9 · FALE COM A GENTE                                                      */
 /* -------------------------------------------------------------------------- */
 export const contactSection = {
   title: 'Descreva o desafio. Nós desenhamos a solução.',
@@ -842,10 +804,10 @@ export const footer = {
     'Desenvolvimento de sites, landing pages e sistemas web sob medida — da tela ao banco de dados.',
 
   /**
-   * Atalhos do rodapé: são OITO, e juntos com os cinco do menu cobrem TODAS as
-   * dez seções da página — nenhuma fica órfã, sem nada que aponte para ela.
-   * Por isso "Tecnologias" não está aqui (já está no menu) e "Nossos números"
-   * está (não está no menu).
+   * Atalhos do rodapé: são OITO, um para cada seção abaixo do Hero, na ordem em
+   * que aparecem na página — nenhuma fica órfã, sem nada que aponte para ela.
+   * "Tecnologias" entrou aqui quando "Nossos números" saiu da página (21/10/2026):
+   * é a seção que faltava no rodapé, e com ela a grade volta a fechar em oito.
    *
    * Oito é o número máximo antes de a grade quebrar feio: em 2 colunas
    * (celular) e 4 (a partir de sm), oito fecham duas fileiras exatas. Um nono
@@ -860,14 +822,14 @@ export const footer = {
       links: [
         { label: 'Serviços', href: '/servicos' },
         { label: 'Projetos', href: '/projetos' },
-        { label: 'Diferenciais', href: '/diferenciais' },
+        { label: 'Tecnologias', href: '/tecnologias' },
         { label: 'Custo invisível', href: '/custo-invisivel' },
       ],
     },
     {
       title: 'Empresa',
       links: [
-        { label: 'Nossos números', href: '/numeros' },
+        { label: 'Diferenciais', href: '/diferenciais' },
         { label: 'Equipe', href: '/equipe' },
         { label: 'Perguntas frequentes', href: '/faq' },
         { label: 'Fale com a gente', href: '/contato' },

@@ -12,7 +12,6 @@ import { Hero } from './components/sections/Hero'
 import { InvisibleCost } from './components/sections/InvisibleCost'
 import { Projects } from './components/sections/Projects'
 import { Services } from './components/sections/Services'
-import { Stats } from './components/sections/Stats'
 import { Team } from './components/sections/Team'
 import { Tools } from './components/sections/Tools'
 import { WhyUs } from './components/sections/WhyUs'
@@ -63,7 +62,7 @@ export default function App() {
 
       <main id="conteudo">
         {/* Jornada: o que fazemos → o que se contrata → prova → capacidade →
-            dor → solução → quem entrega → números → objeções → conversão.
+            dor → solução → quem entrega → objeções → conversão.
             Serviços entra em segundo lugar de propósito: quem acabou de ler o
             H1 quer saber o que pode contratar, e essa resposta não pode estar
             depois de quatro seções de argumento. */}
@@ -74,7 +73,6 @@ export default function App() {
         <InvisibleCost />
         <WhyUs />
         <Team />
-        <Stats />
         <Faq />
         <Contact />
       </main>

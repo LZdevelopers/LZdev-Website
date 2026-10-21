@@ -19,6 +19,7 @@
  * domínio) são pulados — eles só fazem sentido no endereço de produção — e o
  * `X-Robots-Tag: noindex` que a Vercel põe em todo preview é o esperado.
  */
+import { readFileSync } from 'node:fs'
 import { connect } from 'node:tls'
 import { SITE_URL, absolute } from '../src/data/seo.js'
 import { ROUTES } from '../src/lib/anchors.js'
@@ -247,6 +248,19 @@ async function checkRoutes() {
   if (permanent(index.status) && new URL(index.location, target).pathname === '/') note('/index.html → redireciona para /')
   else if (index.status === 200) warn('/index.html responde 200 — uma cópia da home em outra URL (o vercel.json deveria redirecionar).')
   else fail(`/index.html respondeu ${index.status}.`)
+
+  /* Rotas aposentadas: cada redirect de caminho fixo do vercel.json (ex.:
+     /numeros, a seção que saiu da página) responde 301/308 para o destino.
+     Enquanto o deploy novo não sobe, a rota antiga ainda responde 200. */
+  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+  for (const rule of vercel.redirects ?? []) {
+    if (rule.has || rule.source === '/index.html' || /[:(*]/.test(rule.source)) continue
+    const retired = await request(`${target}${rule.source}`)
+    const landed = retired.location ? new URL(retired.location, target).pathname : null
+    if (permanent(retired.status) && landed === rule.destination) note(`${rule.source} → ${retired.status} → ${rule.destination} (rota aposentada)`)
+    else if (retired.status === 200) warn(`${rule.source} responde 200 — o vercel.json manda redirecionar para ${rule.destination}; o deploy com essa regra ainda não está no ar.`)
+    else fail(`${rule.source} respondeu ${retired.status}${retired.location ? ` → ${retired.location}` : ''}, esperado redirecionamento permanente para ${rule.destination}.`)
+  }
 
   /* Soft 404: endereço inexistente respondendo 200 é o Google indexando uma
      página de erro como conteúdo. */

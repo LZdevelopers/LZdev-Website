@@ -1,7 +1,7 @@
 # LZdev — Website
 
 Site institucional da LZdev: desenvolvimento de sites, landing pages e sistemas
-web sob medida. Página única focada em conversão, em dez seções nesta ordem:
+web sob medida. Página única focada em conversão, em nove seções nesta ordem:
 
 1. **Hero** — o que fazemos, em uma frase, e o CTA principal
 2. **Serviços** — o que se contrata: o que é, para quem é e o que entra
@@ -10,9 +10,8 @@ web sob medida. Página única focada em conversão, em dez seções nesta ordem
 5. **O custo invisível** — o prejuízo de não ter um site profissional
 6. **Diferenciais** — por que escolher a LZdev
 7. **Equipe** — quem escreve o código
-8. **Nossos números** — métricas com contador
-9. **FAQ** — accordion de objeções
-10. **Fale com a gente** — formulário, WhatsApp, e-mail e redes sociais
+8. **FAQ** — accordion de objeções
+9. **Fale com a gente** — formulário, WhatsApp, e-mail e redes sociais
 
 ## Stack
 
@@ -111,7 +110,8 @@ sustentá-los.
 
 Isso é **regra do site, não preferência de quem escreveu o texto**:
 `npm run check` varre o HTML publicado e **reprova o build** se um preço
-(`R$ …`, "… reais") ou um prazo ("em 7 dias", "2 a 3 semanas") reaparecer em
+(`R$ …`, "… reais"), um prazo ("em 7 dias", "2 a 3 semanas") ou um número de
+vitrine sem comprovação ("30+ projetos", "100% de satisfação") reaparecer em
 qualquer lugar da página — inclusive vindo de outro arquivo, de uma tradução ou
 de um CMS. Os números do painel do Hero não contam: ele é um `role="img"` e a
 varredura o ignora inteiro.
@@ -136,9 +136,10 @@ O que ainda está marcado com `// FALTA` em `src/data/site.js`:
 | LinkedIn de cada dev | `enzo.linkedin` / `luis.linkedin` |
 | Perfis próprios da LZdev (hoje o site usa os pessoais) | `contact.socials` |
 
-Sem confirmação de ninguém, também seguem no ar os números de `stats`
-(30+ projetos, 20+ clientes, 10+ tecnologias e 100% de satisfação). `npm run check`
-avisa sobre eles a cada build, sem travar o trabalho de ninguém.
+A seção "Nossos números" (30+ projetos, 20+ clientes, 10+ tecnologias e 100% de
+satisfação) saiu em 21/10/2026: os números não tinham comprovação. O endereço
+`/numeros` redireciona para a raiz (`vercel.json`), e `npm run check` reprova o
+build se um número de vitrine desses voltar ao texto da página.
 
 **Link vazio nunca gera botão morto.** Uma rede em `contact.socials` só aparece
 com `href` preenchido; um projeto sem `url` mostra o selo "Publicação em breve"
@@ -161,9 +162,10 @@ Acompanhamento da indexação, status esperados e diagnóstico:
 
 O site está na **Vercel**, com DNS na Cloudflare. O `vercel.json` define os
 cabeçalhos de segurança (CSP, nosniff, Referrer-Policy, proteção contra iframe),
-o cache de um ano dos assets com hash, `/projetos/` → `/projetos` e
-`/index.html` → `/`. **O host principal (`lzdev.com.br` × `www`) não fica no
-`vercel.json`, e sim no painel da Vercel** — ver
+o cache de um ano dos assets com hash, `/projetos/` → `/projetos`,
+`/index.html` → `/` e `/numeros` (seção removida) → `/`. **O host principal
+(`lzdev.com.br` × `www`) não fica no `vercel.json`, e sim no painel da
+Vercel** — ver
 [`docs/SEO-PRODUCAO.md`](docs/SEO-PRODUCAO.md), seção 4. Depois de cada deploy:
 `npm run check:prod`.
 
@@ -184,7 +186,7 @@ configuração que mudam o comportamento do Google:
 ```
 brand/logo.png           arte original da marca (fonte dos ícones, NÃO publicada)
 docs/SEO-PRODUCAO.md     produção: domínio, Vercel, Search Console, verificações
-vercel.json              cabeçalhos de segurança e cache, barra final, /index.html
+vercel.json              cabeçalhos de segurança e cache, barra final, redirects
 public/
 ├─ 404.html              página de erro, com CSS embutido (não depende do bundle)
 ├─ fonts/                as duas famílias em .woff2 (subconjunto latino)
@@ -214,10 +216,10 @@ src/
 │  ├─ index.css          tokens de design, utilities, keyframes
 │  ├─ hero.css           estilos exclusivos do Hero (variáveis --hero-*)
 │  └─ team.css           fundo discreto da seção Equipe
-├─ hooks/                reveal, contador, scroll, seção ativa, altura da barra
+├─ hooks/                reveal, scroll, seção ativa, altura da barra
 ├─ lib/anchors.js        ROUTES (fonte única das rotas de seção) e a rolagem
 ├─ components/
-│  ├─ primitives/        Section, Reveal, Card, Button, Counter, Carousel, Icon
+│  ├─ primitives/        Section, Reveal, Card, Button, Carousel, Icon
 │  ├─ layout/            Navbar, Footer, WhatsAppFab, GridBackdrop, Logo, StructuredData
 │  └─ sections/          uma seção por arquivo
 │     └─ hero/           composição do Hero: Backdrop, Stage, Dashboard

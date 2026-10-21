@@ -25,10 +25,11 @@ import { contact, faq, projects, services, team } from '../../data/site'
  *   · nenhum `Offer` e nenhum preço: o site não publica valor em lugar nenhum,
  *     e o schema acompanha o que está na tela.
  *
- * O que deliberadamente NÃO está aqui: `aggregateRating` e `review`. O site
- * exibe "100% de satisfação", mas isso não é avaliação de cliente com autor e
- * nota — transformar um número de vitrine em estrela de resultado de busca é
- * fraude de marcação, e é a primeira coisa que uma revisão manual derruba.
+ * O que deliberadamente NÃO está aqui: `aggregateRating` e `review`. O site não
+ * tem avaliação de cliente com autor e nota — e transformar um número de
+ * vitrine (como o "100% de satisfação" que já esteve na página) em estrela de
+ * resultado de busca é fraude de marcação, a primeira coisa que uma revisão
+ * manual derruba.
  */
 export function StructuredData() {
   const orgId = `${absolute('/')}#organizacao`

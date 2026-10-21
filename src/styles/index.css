@@ -30,7 +30,6 @@
        aparece. Cada uma tem um dono:
          --success · confirmação (formulário enviado, entregável aprovado)
          --danger  · perda e erro (seção do custo invisível, campo inválido)
-         --info    · métrica e progresso (números, ponto das etiquetas)
        Marcas de terceiros (WhatsApp, GitHub, LinkedIn…) e as linguagens da
        stack usam a cor OFICIAL delas, definida em Icon.jsx e em data/site.js:
        ali a cor é identidade, não estilo, e neutralizá-la só tira informação.
@@ -65,7 +64,6 @@
   /* — semânticas — */
   --color-success: #34d399;
   --color-danger: #fb7185;
-  --color-info: #60a5fa;
   /* `warn` era o tom da seção de prejuízo quando a paleta não tinha matiz;
      agora é um apelido de --danger, que faz esse trabalho melhor. */
   --color-warn: #fb7185;
@@ -309,15 +307,6 @@
       linear-gradient(#000 0 0);
     pointer-events: none;
   }
-}
-
-/* Prata: branco puro caindo para cinza. Reproduz a queda de luz do símbolo,
-   que também vai do branco saturado para o cinza nas pontas. */
-@utility text-gradient {
-  background: linear-gradient(100deg, #ffffff 8%, #d4d4d4 48%, #8f8f8f 96%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 /* Cartão base reutilizado por toda a página */

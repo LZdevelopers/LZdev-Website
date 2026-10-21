@@ -87,6 +87,21 @@ Contraste dos tokens de texto: todos ≥ 4,5:1 nas superfícies em que aparecem.
 | `scripts/check-prod.mjs` (novo) · `npm run check:prod` | Testes HTTP do site publicado (abaixo). |
 | `package.json` / `package-lock.json` | Scripts `check:prod` e `images`; `build` termina no check; vite 7.3.7, source-map-js 1.2.2, nanoid 3.3.20 (patch). |
 
+### 21/10/2026 — seção "Nossos números" removida
+
+Os quatro indicadores (30+ projetos, 20+ clientes, 10+ tecnologias, 100% de
+satisfação) não tinham comprovação e saíram da página, sem substituto.
+
+- Saíram `Stats.jsx`, `Counter.jsx`, `useCountUp.js`, os dados `stats`, o
+  utilitário `text-gradient` e o token `--color-info` — todos exclusivos da seção.
+- A rota `/numeros` saiu de `ROUTES` e passou a redirecionar com 308 para `/`
+  (`vercel.json`): o endereço estava no rodapé de todas as páginas de um site já
+  indexado, e `/` é o mesmo destino que o canonical dela sempre declarou.
+- No rodapé, "Tecnologias" ocupou o lugar do atalho: continuam oito, um por
+  seção, na ordem da página.
+- A regra "estatística não confirmada" do `npm run check` deixou de avisar e
+  passou a **reprovar o build**, como preço e prazo.
+
 ### Verificações automáticas
 
 `npm run check` (local, sem rede — e agora **parte do `npm run build`**: um erro
@@ -99,6 +114,8 @@ reprova o deploy na Vercel e o site no ar continua na versão anterior):
 - robots: `User-agent: *`, `Sitemap:` canônico, sem `Disallow: /`, sem bloqueio de CSS/JS/`assets`;
 - `srcset` apontando para arquivos que existem; `favicon.ico`, logo do JSON-LD e `og:image` publicados;
 - **hash da CSP** do `vercel.json` confere com o script inline do build (e avisa se ele tiver quebra de linha);
+- nenhum redirect do `vercel.json` cai sobre uma rota de `ROUTES` (a seção ficaria inalcançável);
+- preço, prazo ou número de vitrine sem comprovação ("30+", "100% de …") no texto da página reprovam o build;
 - aviso se `src/data/site.js` mudou depois do `lastmod` (só onde há `.git`; no build da Vercel é pulado).
 
 `npm run check:prod` (rede, só leitura — GET/HEAD):
@@ -106,7 +123,7 @@ reprova o deploy na Vercel e o site no ar continua na versão anterior):
 - domínio canônico responde 200 sem redirecionar; `http://`, `www` e caminhos convergem para ele com 301/308, sem loop; número de saltos;
 - certificado TLS dos dois hosts (validade e dias até vencer);
 - robots e sitemap publicados; cada URL do sitemap responde 200, sem `X-Robots-Tag: noindex`, com canonical correto e conteúdo pré-renderizado; sem conteúdo misto `http://`;
-- rotas de seção 200; `/projetos/` e `/index.html` redirecionando; endereço inexistente com **404 real** (sem soft 404);
+- rotas de seção 200; `/projetos/`, `/index.html` e as rotas aposentadas do `vercel.json` (`/numeros`) redirecionando; endereço inexistente com **404 real** (sem soft 404);
 - cabeçalhos de segurança, compressão, cache imutável nos assets;
 - todos os recursos e links internos da home (favicon, ícones, fontes, imagens, `srcset`, `og:image`, rotas) respondendo 200.
 
@@ -244,7 +261,8 @@ passar a redirecionar. `googleSiteVerification` em `src/data/seo.js` continua
 4. **Indexação → Páginas**: acompanhe semanalmente. Status esperados, e normais:
    - `/servicos`, `/projetos`, `/faq`… → **"Página alternativa com tag canônica
      adequada"** (são atalhos para seções da mesma página);
-   - `https://www.lzdev.com.br/…` → **"Página com redirecionamento"**;
+   - `https://www.lzdev.com.br/…` e `/numeros` (seção removida em 21/10/2026)
+     → **"Página com redirecionamento"**;
    - endereços aleatórios → **"Não encontrado (404)"**.
 5. **Inspeção da home**: "Canônica declarada pelo usuário" e "Canônica selecionada
    pelo Google" devem ser iguais (`https://lzdev.com.br/`). Antes da seção 4,
@@ -276,7 +294,6 @@ aqui tenta isso.
 | **Inverter o domínio principal na Vercel** (seção 4) | Painel Vercel | Crítico para a indexação |
 | Publicar as alterações (seção 6) | Repositório / Vercel | Leva tudo desta auditoria ao ar |
 | Inspecionar a canônica e pedir indexação **uma vez** depois dos dois itens acima | Search Console | Inicia o rastreamento correto |
-| Confirmar ou retirar os números de "Nossos números" (30+ projetos, 20+ clientes, 10+ tecnologias, 100% de satisfação). A página mostra 3 projetos; número sem lastro é o que uma avaliação de qualidade derruba primeiro. | LZdev → `stats` em `src/data/site.js` | Credibilidade |
 | Perfis próprios da LZdev (Instagram, LinkedIn, GitHub da empresa). Quando existirem, entram em `contact.socials` e podem virar `sameAs` no JSON-LD da organização. | LZdev | Ajuda o Google a ligar o nome "LZdev" a esta empresa |
 | Links para `https://lzdev.com.br/` a partir do que a LZdev controla: rodapé "Desenvolvido por LZdev" nos três sites de cliente (com permissão deles), portfólios e GitHub do Enzo e do Luis, bio do Instagram | LZdev | O principal sinal externo de descoberta e de marca |
 | Fotos do time e LinkedIn dos dois desenvolvedores (`// FALTA` em `site.js`) | LZdev | Confiança; nada de SEO técnico |

@@ -11,7 +11,7 @@ import { Logo } from './Logo'
 /**
  * Navbar fixa. Ao rolar, ela ganha fundo com blur, uma borda de 1px e uma sombra
  * curta — nada mais. A barra de progresso de leitura que crescia sob a borda foi
- * removida: numa landing page de dez seções ela virava um elemento em movimento
+ * removida: numa landing page de nove seções ela virava um elemento em movimento
  * permanente no topo da tela, competindo com o conteúdo sem informar nada que a
  * própria rolagem já não diga.
  *
