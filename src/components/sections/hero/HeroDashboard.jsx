@@ -31,6 +31,11 @@ import { Icon } from '../../primitives/Icon'
  *
  * ⚠️  Os números, nomes e horários abaixo são ELEMENTOS VISUAIS do Hero, não
  *     dados do negócio. Existem apenas para o painel parecer um sistema real.
+ *     Por isso: nenhum nome de cliente de verdade aqui dentro ("Loja Exemplo"
+ *     no lugar de quem existe), o selo visível "Exemplo demonstrativo" em
+ *     HeroStage.jsx e `data-nosnippet` no painel — o Google não usa esse
+ *     texto nos trechos do resultado. (Ele continua podendo rastrear e ler a
+ *     página inteira; o atributo só tira o painel do snippet.)
  */
 
 /* -------------------------------------------------------------------------- */
@@ -67,7 +72,7 @@ const VIEWS = [
     },
     acts: [
       { icon: 'cart', text: 'Novo pedido #1254', time: '2 min' },
-      { icon: 'users', text: 'Cliente Kimori Food', time: '15 min' },
+      { icon: 'users', text: 'Cliente Loja Exemplo', time: '15 min' },
       { icon: 'checkCircle', text: 'Pagamento aprovado', time: '1 h' },
       { icon: 'users', text: 'Novo cliente cadastrado', time: '2 h' },
       { icon: 'blocks', text: 'Atualização de produto', time: '5 h' },
@@ -165,7 +170,7 @@ const VIEWS = [
       ],
     },
     acts: [
-      { icon: 'users', text: 'Cliente Kimori Food cadastrado', time: '11 min' },
+      { icon: 'users', text: 'Cliente Loja Exemplo cadastrado', time: '11 min' },
       { icon: 'chat', text: 'Mensagem respondida no chat', time: '40 min' },
       { icon: 'userCheck', text: 'Cadastro confirmado', time: '2 h' },
       { icon: 'users', text: 'Novo cliente cadastrado', time: '5 h' },
@@ -381,6 +386,7 @@ export function HeroDashboard() {
   return (
     <div
       className="hero-panel"
+      data-nosnippet=""
       role="img"
       aria-label="Exemplo ilustrativo de painel administrativo desenvolvido pela LZdev: indicadores de receita, clientes, pedidos e conversão, gráfico de desempenho e lista de atividades recentes."
     >

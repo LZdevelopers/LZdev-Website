@@ -106,6 +106,13 @@ export function HeroStage() {
 
         <div className="hero-panel-wrap">
           <div className="hero-panel-float">
+            {/* Fora do painel de propósito: lá dentro tudo encolhe pela unidade
+                --s e o selo chegaria a ~4px no celular. Aqui ele inclina e
+                flutua junto, mas mantém tamanho de leitura. `aria-hidden`
+                porque o rótulo do painel já diz "Exemplo ilustrativo". */}
+            <span className="hero-panel-label" aria-hidden="true">
+              {hero.panelLabel}
+            </span>
             <HeroDashboard />
           </div>
         </div>

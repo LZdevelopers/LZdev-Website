@@ -209,11 +209,21 @@ export const hero = {
 
   /** Cards flutuantes ao redor do painel — recortes de `why.items`.
    *  Sem `tone`: os três chips compartilham o mesmo branco translúcido. */
+  /* "Seus dados sempre protegidos" saiu do card de Segurança: era garantia
+     absoluta, sem lastro em nenhuma outra parte do site. O texto novo é o que
+     o FAQ já promete — correções e atualizações de segurança após a entrega. */
   floatingCards: [
     { icon: 'gauge', title: 'Performance', text: 'Sistemas rápidos e otimizados', at: 'perf' },
     { icon: 'code', title: 'Código limpo', text: 'Escalável, organizado e sustentável', at: 'code' },
-    { icon: 'shield', title: 'Segurança', text: 'Seus dados sempre protegidos', at: 'secure' },
+    { icon: 'shield', title: 'Segurança', text: 'Atualizações após a entrega', at: 'secure' },
   ],
+
+  /**
+   * Selo VISÍVEL sobre o painel do Hero. Os números lá dentro (receita,
+   * conversão, pedidos) são de um sistema fictício; o `aria-label` já dizia
+   * isso a quem usa leitor de tela, mas quem só vê a tela não tinha como saber.
+   */
+  panelLabel: 'Exemplo demonstrativo',
 
 }
 
@@ -590,7 +600,10 @@ export const why = {
       icon: 'search',
       title: 'SEO otimizado',
       image: '/diferenciais/seo.svg',
-      text: 'Semântica correta, dados estruturados e Core Web Vitals no verde desde a primeira entrega — não como ajuste posterior.',
+      /* Era "Core Web Vitals no verde desde a primeira entrega": um resultado
+         de medição de campo, que depende de tráfego real e ninguém garante de
+         antemão. Fica o compromisso, não a nota. */
+      text: 'Semântica correta, dados estruturados e carregamento rápido pensados desde a primeira entrega — não como ajuste posterior.',
     },
     {
       icon: 'code',
