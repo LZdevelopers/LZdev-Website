@@ -132,8 +132,8 @@ O que ainda está marcado com `// FALTA` em `src/data/site.js`:
 
 | O quê | Onde |
 |---|---|
-| Fotos da equipe | `team.members[].photo` |
-| LinkedIn de cada dev | `enzo.linkedin` / `luis.linkedin` |
+| Fotos da equipe | `team.members[].photo` — arquivo dentro de `public/` (a CSP bloqueia imagem de outro domínio) |
+| LinkedIn de cada dev | `enzo.linkedin` / `luis.linkedin` — o campo ainda não está ligado a nenhum botão |
 | Perfis próprios da LZdev (hoje o site usa os pessoais) | `contact.socials` |
 
 A seção "Nossos números" (30+ projetos, 20+ clientes, 10+ tecnologias e 100% de

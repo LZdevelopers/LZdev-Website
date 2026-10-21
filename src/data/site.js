@@ -43,7 +43,7 @@ const enzo = {
   instagram: 'https://www.instagram.com/enzinxz2',
   whatsapp: '5545998507429',
   phone: '(45) 99850-7429',
-  linkedin: '', // FALTA: perfil não informado — o botão só aparece quando preenchido
+  linkedin: '', // FALTA: perfil não informado — e ainda não ligado a nenhum botão (ver nota abaixo)
 }
 
 const luis = {
@@ -55,6 +55,12 @@ const luis = {
   phone: '(44) 99848-3756',
   linkedin: '', // FALTA: perfil não informado
 }
+
+/* `linkedin` ainda não aparece em lugar nenhum: nem `contact.socials` nem o
+   cartão da Equipe leem o campo. Preencher a URL sozinho não muda a página —
+   quando ela chegar, entra também uma linha em `contact.socials` (ícone
+   'linkedin', que já existe em Icon.jsx) e, se fizer sentido, um botão no
+   cartão e o `sameAs` da pessoa em StructuredData.jsx. */
 
 /* -------------------------------------------------------------------------- */
 /*  CONTATO                                                                   */
