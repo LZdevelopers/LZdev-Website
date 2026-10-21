@@ -651,11 +651,17 @@ note(
 
 /* -------------------------------------------------------------------------- */
 /*  9 · O QUE PRECISA DE GENTE                                                */
+/*                                                                            */
+/*  O marcador FALTA é só para dado que o site PRECISA e ninguém informou.    */
+/*  Campo opcional vazio (foto do time, rede oficial que ainda não existe)    */
+/*  não leva o marcador — senão o aviso vira ruído permanente e ninguém mais  */
+/*  o lê quando aparecer uma falta de verdade.                                */
 /* -------------------------------------------------------------------------- */
 const pendings = []
 const siteData = readFileSync(join(repoRoot, 'src', 'data', 'site.js'), 'utf8')
 for (const [, comment] of siteData.matchAll(/\/\/\s*FALTA:?\s*([^\n]*)/g)) pendings.push(comment.trim())
 if (pendings.length) warn(`${pendings.length} pendência(s) marcadas com FALTA em src/data/site.js (dado real que ninguém informou ainda).`)
+else note('pendências: nenhum dado obrigatório marcado com FALTA em src/data/site.js')
 
 /* -------------------------------------------------------------------------- */
 console.log(`\ncheck · ${site.name} · ${SITE_URL}\n`)

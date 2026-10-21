@@ -13,11 +13,13 @@
  * os números não tinham comprovação. Número de vitrine não volta sem dado que
  * alguém confirme — o `npm run check` reprova o build se um "30+" reaparecer.
  *
- * ⚠️  Ainda pendente de dado real (nada foi inventado; cada ponto está marcado
- *     com `// FALTA` no lugar exato):
- *       · fotos do time
- *       · LinkedIn dos dois desenvolvedores
- *       · perfis próprios da LZdev (hoje o site usa os pessoais)
+ * Campos OPCIONAIS, vazios de propósito (nada foi inventado para preenchê-los):
+ *   · `team.members[].photo` — sem foto aprovada, o cartão mostra as iniciais;
+ *   · `contact.socials` — só perfis OFICIAIS da LZdev. Ainda não há nenhum,
+ *     então o bloco "Também estamos aqui" do contato simplesmente não aparece.
+ * O marcador FALTA (num comentário de linha, ao lado do campo) fica reservado
+ * a dado que o site PRECISA e ninguém informou — o `npm run check` avisa
+ * enquanto houver um. Campo opcional vazio não é falta.
  *
  * ⚠️  O que o site OFERECE está em `services`, e essa lista é contrato: os dados
  *     estruturados (JSON-LD) são gerados a partir dela. Anunciar em schema um
@@ -28,10 +30,14 @@
 /* -------------------------------------------------------------------------- */
 /*  PERFIS DO TIME                                                            */
 /*                                                                            */
-/*  Fonte ÚNICA dos contatos pessoais. Cada link aparece em mais de um lugar   */
-/*  (cartão da pessoa na Equipe, redes do rodapé e da seção de contato, canais */
-/*  diretos), e repetir a URL em cada um deles é o caminho garantido para um    */
-/*  ficar velho quando alguém trocar de usuário.                              */
+/*  Fonte ÚNICA dos contatos pessoais. Cada um aparece em mais de um lugar    */
+/*  (GitHub e portfólio no cartão da Equipe e no JSON-LD; WhatsApp nos canais */
+/*  diretos), e repetir o valor em cada um deles é o caminho garantido para   */
+/*  um ficar velho quando alguém trocar de usuário.                           */
+/*                                                                            */
+/*  Instagram e LinkedIn pessoais saíram em 21/10/2026: o LinkedIn nunca foi  */
+/*  lido por componente nenhum, e o Instagram só aparecia como "rede" da      */
+/*  empresa no contato — perfil pessoal não é canal oficial da LZdev.         */
 /*                                                                            */
 /*  `whatsapp`: formato internacional, só dígitos (55 + DDD + número).         */
 /*  `phone`: o mesmo número como se lê na tela.                               */
@@ -40,27 +46,17 @@ const enzo = {
   first: 'Enzo',
   github: 'https://github.com/destypc',
   portfolio: 'https://destypc.github.io/Portfolio-Enzo/',
-  instagram: 'https://www.instagram.com/enzinxz2',
   whatsapp: '5545998507429',
   phone: '(45) 99850-7429',
-  linkedin: '', // FALTA: perfil não informado — e ainda não ligado a nenhum botão (ver nota abaixo)
 }
 
 const luis = {
   first: 'Luis',
   github: 'https://github.com/luizeh',
   portfolio: 'https://luizeh.github.io/Portfolio-Oficial/',
-  instagram: 'https://www.instagram.com/luizehofwgkta',
   whatsapp: '5544998483756',
   phone: '(44) 99848-3756',
-  linkedin: '', // FALTA: perfil não informado
 }
-
-/* `linkedin` ainda não aparece em lugar nenhum: nem `contact.socials` nem o
-   cartão da Equipe leem o campo. Preencher a URL sozinho não muda a página —
-   quando ela chegar, entra também uma linha em `contact.socials` (ícone
-   'linkedin', que já existe em Icon.jsx) e, se fizer sentido, um botão no
-   cartão e o `sameAs` da pessoa em StructuredData.jsx. */
 
 /* -------------------------------------------------------------------------- */
 /*  CONTATO                                                                   */
@@ -79,20 +75,19 @@ export const contact = {
   ],
 
   /**
-   * Redes exibidas na seção de contato — e SÓ nela: o rodapé não repete nenhum
-   * canal, e assim os mesmos perfis não aparecem duas vezes na mesma tela.
-   * A LZdev ainda não tem perfis próprios (FALTA), então estas são as contas
-   * pessoais dos dois desenvolvedores.
-   * O rótulo diz de quem é cada uma: são dois ícones iguais lado a lado, e sem
-   * ele o visitante não teria como saber qual GitHub está clicando.
-   * Deixar `href` vazio esconde o botão — nada de link morto no ar.
+   * Redes OFICIAIS da LZdev, exibidas no bloco "Também estamos aqui" do
+   * contato. Lista vazia esconde o bloco inteiro.
+   *
+   * Até 21/10/2026 moravam aqui o GitHub e o Instagram PESSOAIS dos dois
+   * desenvolvedores — e a área de contato da empresa apresentava perfis
+   * pessoais como se fossem canais da LZdev. Saíram; o GitHub e o portfólio
+   * de cada um continuam no cartão da Equipe, que é onde a pessoa aparece.
+   *
+   * Quando houver perfil oficial: { icon: 'instagram', label: 'Instagram da
+   * LZdev', href: '…' } — sem `person`, ele entra num grupo sem rótulo.
+   * `href` vazio esconde o botão: nada de link morto no ar.
    */
-  socials: [
-    { icon: 'github', person: enzo.first, label: `GitHub do ${enzo.first}`, href: enzo.github },
-    { icon: 'instagram', person: enzo.first, label: `Instagram do ${enzo.first}`, href: enzo.instagram },
-    { icon: 'github', person: luis.first, label: `GitHub do ${luis.first}`, href: luis.github },
-    { icon: 'instagram', person: luis.first, label: `Instagram do ${luis.first}`, href: luis.instagram },
-  ],
+  socials: [],
 }
 
 /** Canal principal — botão flutuante, rodapé e envio do formulário. */
@@ -667,7 +662,7 @@ export const team = {
       role: 'Desenvolvedor',
       initials: 'EN',
       tag: 'Contato direto',
-      photo: '', // FALTA: foto real
+      photo: '', // opcional: sem foto aprovada, o cartão mostra as iniciais
       headline: 'Você fala com ele do primeiro contato à entrega',
       bio: 'É a mesma pessoa na conversa inicial, no desenvolvimento e no suporte depois que o site entra no ar — sem recado repassado no meio do caminho.',
       links: {
@@ -680,7 +675,7 @@ export const team = {
       role: 'Desenvolvedor',
       initials: 'LS',
       tag: 'Contato direto',
-      photo: '', // FALTA: foto real
+      photo: '', // opcional: sem foto aprovada, o cartão mostra as iniciais
       headline: 'Do que foi combinado ao site no ar, sem intermediário',
       bio: 'Acompanha o projeto de ponta a ponta e continua por perto depois da entrega, quando aparece o ajuste que ninguém tinha previsto.',
       links: {

@@ -128,18 +128,24 @@ botão flutuante e o envio do formulário, que precisam de um destino só.
 
 ### ⚠️ Antes de publicar
 
-O que ainda está marcado com `// FALTA` em `src/data/site.js`:
+Nenhum dado obrigatório está faltando (`npm run check` avisa se um marcador
+FALTA aparecer em `src/data/site.js`). Ficam vazios de propósito, como opcionais:
 
-| O quê | Onde |
-|---|---|
-| Fotos da equipe | `team.members[].photo` — arquivo dentro de `public/` (a CSP bloqueia imagem de outro domínio) |
-| LinkedIn de cada dev | `enzo.linkedin` / `luis.linkedin` — o campo ainda não está ligado a nenhum botão |
-| Perfis próprios da LZdev (hoje o site usa os pessoais) | `contact.socials` |
+| O quê | Onde | Vazio significa |
+|---|---|---|
+| Foto real e aprovada de cada pessoa | `team.members[].photo` — arquivo dentro de `public/` (a CSP bloqueia imagem de outro domínio) | o cartão mostra as iniciais |
+| Perfis **oficiais** da LZdev | `contact.socials` | o bloco "Também estamos aqui" não aparece |
+
+Perfil pessoal não entra em `contact.socials`: a área de contato é da empresa.
+GitHub e portfólio de cada pessoa ficam no cartão da Equipe.
 
 A seção "Nossos números" (30+ projetos, 20+ clientes, 10+ tecnologias e 100% de
 satisfação) saiu em 21/10/2026: os números não tinham comprovação. O endereço
 `/numeros` redireciona para a raiz (`vercel.json`), e `npm run check` reprova o
 build se um número de vitrine desses voltar ao texto da página.
+
+Kimori Korean Food e Tio Preto Barbearia saíram do portfólio em 21/10/2026: as
+aplicações deixaram de responder. O portfólio só mostra projeto que abre.
 
 **Link vazio nunca gera botão morto.** Uma rede em `contact.socials` só aparece
 com `href` preenchido; um projeto sem `url` mostra o selo "Publicação em breve"

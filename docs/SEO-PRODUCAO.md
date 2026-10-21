@@ -329,9 +329,10 @@ e veja o endereço sob o título, ou use a Inspeção de URL com as duas versõe
 | **Inverter o domínio principal na Vercel** (seção 4) | Painel Vercel | Crítico para a indexação |
 | Publicar as alterações (seção 6) | Repositório / Vercel | Leva tudo desta auditoria ao ar |
 | Inspecionar a canônica e pedir indexação **uma vez** depois dos dois itens acima | Search Console | Inicia o rastreamento correto |
-| Perfis próprios da LZdev (Instagram, LinkedIn, GitHub da empresa). Quando existirem, entram em `contact.socials` e podem virar `sameAs` no JSON-LD da organização. | LZdev | Ajuda o Google a ligar o nome "LZdev" a esta empresa |
-| Links para `https://lzdev.com.br/` a partir do que a LZdev controla: rodapé "Desenvolvido por LZdev" nos três sites de cliente (com permissão deles), portfólios e GitHub do Enzo e do Luis, bio do Instagram | LZdev | O principal sinal externo de descoberta e de marca |
-| Fotos do time e LinkedIn dos dois desenvolvedores (`// FALTA` em `site.js`) | LZdev | Confiança; nada de SEO técnico |
+| (Opcional) Perfis **oficiais** da LZdev (Instagram, LinkedIn, GitHub da empresa). Quando existirem, entram em `contact.socials` e podem virar `sameAs` no JSON-LD da organização. Perfis pessoais não entram ali. | LZdev | Ajuda o Google a ligar o nome "LZdev" a esta empresa |
+| Links para `https://lzdev.com.br/` a partir do que a LZdev controla: rodapé "Desenvolvido por LZdev" nos sites publicados (o Global Time já tem "por LZdev"), portfólios e GitHub do Enzo e do Luis | LZdev | O principal sinal externo de descoberta e de marca |
+| (Opcional) Fotos reais e aprovadas do time (`team.members[].photo`; vazio mostra as iniciais) | LZdev | Confiança; nada de SEO técnico |
+| Kimori e Tio Preto: as aplicações respondem "Application not found" (Cloudflare). Saíram do portfólio em 21/10/2026; se voltarem ao ar, entram de novo em `projects.items` | LZdev / hospedagem das aplicações | Portfólio |
 | (Opcional) Perfil da Empresa no Google — só se a LZdev cumprir os requisitos (exige endereço verificável, mesmo que oculto) | LZdev | Painel de marca na busca |
 | (Opcional) `includeSubDomains` no HSTS — só depois de confirmar que **todos** os subdomínios respondem em HTTPS | Vercel | Segurança |
 
