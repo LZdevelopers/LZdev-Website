@@ -226,13 +226,15 @@ pré-renderizado, na mesma pose.
   (`CLICK_ORDER`), com faíscas (sem anéis de onda de choque):
   - **onda**: as pontas se abrem uma depois da outra, no sentido do relógio a
     partir do topo, e voltam com mola;
+  - **separar**: os dois tetraedros se afastam na vertical, giram 120° cada um
+    para um lado e se encaixam de novo;
   - **implodir**: as pontas se recolhem para dentro, a estrela encolhe e
     acende, e elas saltam de volta, passando do lugar.
 
-  Abrir, separar, pirueta, pião, gelatina, estilhaçar, batida e pulo foram testados e
+  Abrir, pirueta, pião, gelatina, estilhaçar, batida e pulo foram testados e
   saíram em 03/12/2026.
 
-  Clicar no meio de um efeito dá um tranco no giro. **Cinco cliques rápidos**
+  Clicar no meio de um efeito não faz nada (só conta para o combo). **Cinco cliques rápidos**
   (em 2,4 s) disparam a **supernova**: a estrela encolhe, esquenta e explode
   em todas as direções, empurrando a poeira, e se remonta. Não há aviso na
   tela: é uma surpresa. O efeito ativo fica em `data-effect` na `.hero-mark`.

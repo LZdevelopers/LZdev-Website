@@ -190,12 +190,12 @@ function introFrame(kind, k, apexDir) {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Duração (s) de cada efeito. (Abrir, separar, pirueta, pião, gelatina,
- * estilhaçar, batida e pulo foram testados e saíram em 03/12/2026.)
+ * Duração (s) de cada efeito. (Abrir, pirueta, pião, gelatina, estilhaçar,
+ * batida e pulo foram testados e saíram em 03/12/2026.)
  */
-const CLICKS = { onda: 1.35, implodir: 1.5, supernova: 2.7 }
+const CLICKS = { onda: 1.35, separar: 1.8, implodir: 1.5, supernova: 2.7 }
 /** A fila: cada clique pega o próximo. A supernova fica de fora (é o combo). */
-const CLICK_ORDER = ['onda', 'implodir']
+const CLICK_ORDER = ['onda', 'separar', 'implodir']
 const COMBO = { count: 5, window: 2.4 }
 
 /**
@@ -207,17 +207,21 @@ const MAX_REACH = 0.78
 const MIN_REACH = 0.3
 
 /**
- * Momentos de cada efeito: faíscas, empurrão na poeira e um "tranco" no
- * giro. `at` em segundos desde o clique. (As ondas de choque — os anéis em
- * volta da estrela — saíram.)
+ * Momentos de cada efeito: faíscas, empurrão na poeira e, só na supernova,
+ * um "tranco" no giro. `at` em segundos desde o clique. (As ondas de choque —
+ * os anéis em volta da estrela — saíram, e o implodir não acelera mais o giro.)
  */
 const CLICK_EVENTS = {
   onda: [{ at: 0.05, sparks: 12 }],
+  separar: [
+    { at: 0.05, sparks: 8 },
+    { at: 1.32, sparks: 14, push: 0.4 },
+  ],
   supernova: [
     { at: 0.46, sparks: 72, push: 1, kick: 7 },
     { at: 2.45, sparks: 12 },
   ],
-  implodir: [{ at: 0.52, sparks: 22, push: 0.45, kick: 2 }],
+  implodir: [{ at: 0.52, sparks: 22, push: 0.45 }],
 }
 
 /** Faceta → ponta da estrela (0–7): cada ponta são 3 facetas seguidas. */
@@ -229,15 +233,24 @@ const spikeOf = (i) => Math.floor(i / 3)
  *
  *   · onda — as pontas saltam uma depois da outra, no sentido do relógio a
  *     partir do topo, e voltam com mola.
+ *   · separar — os dois tetraedros se afastam na vertical, giram 120° cada um
+ *     para um lado e se encaixam de novo (encaixe perfeito: cada tetraedro é
+ *     igual a si mesmo a cada 120°).
  *   · supernova — encolhe e esquenta, explode em todas as direções com
  *     faíscas, segura no ar e volta.
  *   · implodir — as pontas afundam no miolo, a estrela encolhe e acende, e
  *     elas saem de uma vez, passando do lugar e voltando.
  */
 function clickFrame(kind, t, apexDir, reach = MAX_REACH) {
-  const fx = { displace: null, scale: 1, flash: 0 }
+  const fx = { displace: null, groupYaw: null, scale: 1, flash: 0 }
 
-  if (kind === 'supernova') {
+  if (kind === 'separar') {
+    const apart = t < 0.35 ? easeOutCubic(t / 0.35) : t < 1.1 ? 1 : 1 - easeOutBack(clamp01((t - 1.1) / 0.7))
+    const turn = easeInOut(clamp01((t - 0.3) / 0.8)) * SYMMETRY
+    fx.displace = (i) => [0, (i < 12 ? 1 : -1) * 0.6 * apart, 0]
+    fx.groupYaw = [turn, -turn]
+    fx.flash = bump(t, 1.32, 0.22)
+  } else if (kind === 'supernova') {
     const charge = clamp01(t / 0.45)
     const boom = t < 0.45 ? 0 : t < 0.75 ? easeOutCubic((t - 0.45) / 0.3) : t < 1.4 ? 1 : 1 - easeOutBack(clamp01((t - 1.4) / 1.1))
     fx.scale = t < 0.45 ? 1 - 0.18 * easeInOut(charge) : 1 - 0.18 * (1 - easeOutCubic(clamp01((t - 0.45) / 0.25)))
@@ -448,6 +461,8 @@ export function HeroMark3D({ hint }) {
       const ridgeBoost = 1 + 0.6 * flash
 
       const pose = { ...basePose, yaw: basePose.yaw + fx.yaw }
+      // no "separar", cada tetraedro gira para um lado
+      const poseOf = cfx?.groupYaw ? (i) => ({ ...pose, yaw: pose.yaw + cfx.groupYaw[i < 12 ? 0 : 1] }) : null
 
       /* Deslocamentos por faceta: o da entrada ou o do clique, mais o do ímã
          (as pontas perto do cursor se esticam para ele). */
@@ -529,7 +544,7 @@ export function HeroMark3D({ hint }) {
       ctx.globalCompositeOperation = 'source-over'
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
-      const facets = visibleFacets(pose, project, true, displace)
+      const facets = visibleFacets(pose, project, true, displace, poseOf)
       const scaled = (p) => ({ x: center.x + (p.x - center.x) * scale, y: center.y + (p.y - center.y) * scale })
       hitArea = intro ? [] : facets.map((facet) => facet.points.map(scaled))
       hitCircle = state.click && !intro ? { x: center.x, y: center.y, r: radius * 0.95 } : null
@@ -629,7 +644,7 @@ export function HeroMark3D({ hint }) {
       if (!reduced) state.dustYaw = (state.dustYaw + DUST_SPIN * dt) % FULL_TURN
       state.dustPush -= state.dustPush * ease(1.6, dt)
 
-      // efeito de clique e os seus momentos (faíscas, empurrão, tranco)
+      // efeito de clique e os seus momentos (faíscas, empurrão, tranco da supernova)
       if (state.click) {
         const c = state.click
         c.t += dt
@@ -786,14 +801,10 @@ export function HeroMark3D({ hint }) {
         host.dataset.effect = 'supernova'
         return
       }
-      // clique no meio de um efeito: só um tranco no giro e umas faíscas
-      if (state.click) {
-        if (!reduced) {
-          state.velocity += 2.2 * Math.sign(state.velocity || 1)
-          addSparks(6, 0.8)
-        }
-        return
-      }
+      /* Clique no meio de um efeito: não faz nada além de contar para a
+         supernova. (Antes ele dava um tranco no giro — um "girinho" solto,
+         sem animação nenhuma —, que saiu em 03/12/2026.) */
+      if (state.click) return
       const kind = reduced ? 'onda' : CLICK_ORDER[state.clickIndex++ % CLICK_ORDER.length]
       state.click = { kind, t: 0, fired: new Set() }
       host.dataset.effect = kind

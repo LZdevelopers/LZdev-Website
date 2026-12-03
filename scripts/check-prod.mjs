@@ -24,7 +24,8 @@ import { readFileSync } from 'node:fs'
 import { connect } from 'node:tls'
 import { SITE_URL, absolute } from '../src/data/seo.js'
 import { projects } from '../src/data/site.js'
-import { ROUTES } from '../src/lib/anchors.js'
+import { localizePath } from '../src/i18n/locales.js'
+import { ROUTES, routeLocale } from '../src/lib/anchors.js'
 import { iconLinks, iconProblems, imageInfo, largestSide } from './lib/favicon.mjs'
 
 const base = (process.argv[2] ?? SITE_URL).replace(/\/+$/, '')
@@ -251,10 +252,13 @@ async function checkRoutes() {
       fail(`${target}${path} respondeu ${page.status} — o link do menu para essa seção está quebrado no ar.`)
       continue
     }
-    if (canonicalOf(page.body) !== absolute('/')) fail(`${path}: canonical "${canonicalOf(page.body)}", esperado ${absolute('/')}.`)
+    /* Cada idioma é uma página própria: /en/faq aponta para /en, não para a
+       raiz em português (o hreflang liga as três versões). */
+    const home = absolute(localizePath('/', routeLocale(path)))
+    if (canonicalOf(page.body) !== home) fail(`${path}: canonical "${canonicalOf(page.body)}", esperado ${home}.`)
   }
   /* O "ok" só sai se NENHUMA rota falhou — antes ele aparecia junto com os erros. */
-  if (errors.length === before) note(`rotas de seção: ${Object.keys(ROUTES).length - 1} respondem 200 com canonical para a raiz`)
+  if (errors.length === before) note(`rotas de seção: ${Object.keys(ROUTES).length - 1} respondem 200 com canonical para a página do idioma`)
 
   /* Barra final: /projetos/ e /projetos são duas URLs. O vercel.json
      (`trailingSlash: false`) junta as duas num 308. */

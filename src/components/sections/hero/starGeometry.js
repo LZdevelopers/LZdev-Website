@@ -151,10 +151,13 @@ export function projector(width, height) {
  * com `facing` em módulo): o canvas desenha o sólido levemente translúcido, e
  * o lado de trás aparece apagado através da frente.
  */
-export function visibleFacets(pose, project, withBack = false, displace = null) {
+export function visibleFacets(pose, project, withBack = false, displace = null, poseOf = null) {
   const out = []
   FACETS.forEach((facet, index) => {
-    let [a, b, c] = transform(facet, pose)
+    /* `poseOf` dá uma pose própria a cada faceta — é o que deixa as duas
+       metades da estrela (as pontas de cada tetraedro) girarem separadas
+       num efeito de clique. Sem ele, a estrela é um corpo rígido. */
+    let [a, b, c] = transform(facet, poseOf ? poseOf(index) : pose)
     const centroid = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3 - pose.lift, (a[2] + b[2] + c[2]) / 3]
     let normal = normalize(cross(sub(b, a), sub(c, a)))
     // normal para FORA: a estrela é estrelada em relação ao centro
