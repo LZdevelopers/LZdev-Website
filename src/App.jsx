@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
+import { usePauseOffscreen } from './hooks/usePauseOffscreen'
 import { useReveal } from './hooks/useReveal'
-import { afterTwoFrames, isSiteRoute, scrollToAnchor } from './lib/anchors'
+import { LocaleProvider, useContent } from './i18n/LocaleContext'
+import { DEFAULT_LOCALE, localizePath } from './i18n/locales'
+import { afterTwoFrames, isSiteRoute, routeLocale, scrollToAnchor } from './lib/anchors'
 import { Footer } from './components/layout/Footer'
 import { GridBackdrop } from './components/layout/GridBackdrop'
 import { Navbar } from './components/layout/Navbar'
@@ -17,10 +20,25 @@ import { Tools } from './components/sections/Tools'
 import { WhyUs } from './components/sections/WhyUs'
 import { NotFound } from './components/pages/NotFound'
 
-export default function App() {
-  useReveal()
+/**
+ * `locale` vem de fora: no build, scripts/prerender.mjs renderiza o App uma vez
+ * por idioma; no navegador, main.jsx lê o prefixo da URL (/en, /es). Os dois
+ * PRECISAM concordar, senão a hidratação encontra um texto diferente do HTML.
+ */
+export default function App({ locale = DEFAULT_LOCALE }) {
+  return (
+    <LocaleProvider locale={locale}>
+      <Page locale={locale} />
+    </LocaleProvider>
+  )
+}
 
-  const pathname = typeof window === 'undefined' ? '/' : window.location.pathname
+function Page({ locale }) {
+  useReveal()
+  usePauseOffscreen()
+  const { ui } = useContent()
+
+  const pathname = typeof window === 'undefined' ? localizePath('/', locale) : window.location.pathname
 
   useEffect(() => {
     const restoreRoute = () =>
@@ -40,6 +58,11 @@ export default function App() {
     const url = new URL(link.href, window.location.href)
     if (url.origin !== window.location.origin || !isSiteRoute(url.pathname)) return
 
+    /* Link para OUTRO idioma (o seletor do header) é troca de página, não
+       rolagem: a seção existe aqui também, mas em outra língua. Deixar o
+       navegador seguir o link carrega a versão certa. */
+    if (routeLocale(url.pathname) !== locale) return
+
     event.preventDefault()
     scrollToAnchor(url.pathname)
   }
@@ -55,7 +78,7 @@ export default function App() {
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-bg"
       >
-        Ir para o conteúdo
+        {ui.skipLink}
       </a>
 
       <Navbar />

@@ -1,5 +1,6 @@
-import { absolute, site } from '../../data/seo'
-import { contact, faq, projects, services, team } from '../../data/site'
+import { absolute, pageMeta, site } from '../../data/seo'
+import { useContent, useLocale } from '../../i18n/LocaleContext'
+import { LOCALES } from '../../i18n/locales'
 
 /**
  * Dados estruturados (JSON-LD) — como o Google lê esta página.
@@ -30,8 +31,22 @@ import { contact, faq, projects, services, team } from '../../data/site'
  * vitrine (como o "100% de satisfação" que já esteve na página) em estrela de
  * resultado de busca é fraude de marcação, a primeira coisa que uma revisão
  * manual derruba.
+ *
+ * IDIOMAS: cada versão (/, /en, /es) publica o schema no SEU idioma — o FAQ em
+ * inglês marcado com as perguntas em inglês que a página mostra. Organization
+ * e WebSite são os MESMOS nós nas três (mesmo @id, na raiz): é uma empresa e um
+ * site só, com três páginas. O WebPage e o FAQPage são de cada página.
+ *
+ * `availableLanguage` e `knowsLanguage` continuam só pt-BR de propósito: o
+ * site tem versão em inglês e espanhol, mas declarar em schema que o
+ * ATENDIMENTO acontece nessas línguas é uma afirmação sobre a empresa que
+ * ninguém confirmou. Confirmado, é trocar `site.lang` por LOCALES aqui.
  */
 export function StructuredData() {
+  const locale = useLocale()
+  const { contact, faq, projects, services, team, ui } = useContent()
+  const meta = pageMeta(locale)
+  const pageUrl = absolute(meta.path)
   const orgId = `${absolute('/')}#organizacao`
   const siteId = `${absolute('/')}#site`
 
@@ -78,6 +93,7 @@ export function StructuredData() {
           '@type': 'Person',
           name: member.name,
           jobTitle: member.role,
+          image: member.photo ? absolute(member.photo) : undefined,
           url: member.links.portfolio || undefined,
           sameAs: [member.links.github, member.links.portfolio].filter(Boolean),
         })),
@@ -95,18 +111,18 @@ export function StructuredData() {
         name: site.name,
         alternateName: site.alternateName,
         description: site.description,
-        inLanguage: site.lang,
+        inLanguage: LOCALES.map((item) => item.lang),
         publisher: { '@id': orgId },
       },
 
       /* A PÁGINA. Uma só, e é a home: as seções são âncoras dela. */
       {
         '@type': 'WebPage',
-        '@id': `${absolute('/')}#pagina`,
-        url: absolute('/'),
-        name: site.title,
-        description: site.description,
-        inLanguage: site.lang,
+        '@id': `${pageUrl}#pagina`,
+        url: pageUrl,
+        name: meta.title,
+        description: meta.description,
+        inLanguage: meta.lang,
         isPartOf: { '@id': siteId },
         about: { '@id': orgId },
         primaryImageOfPage: absolute(site.ogImage.path),
@@ -121,7 +137,7 @@ export function StructuredData() {
       ...services.items.map((service) => ({
         '@type': 'Service',
         name: service.name,
-        description: `${service.what} ${service.audience}`,
+        description: `${service.what} ${services.idealFor} ${service.audience}.`,
         serviceType: service.name,
         provider: { '@id': orgId },
         areaServed: { '@type': 'Country', name: 'Brasil' },
@@ -130,7 +146,8 @@ export function StructuredData() {
       /* AS DÚVIDAS, palavra por palavra como o acordeão do FAQ mostra. */
       {
         '@type': 'FAQPage',
-        '@id': `${absolute('/')}#faq`,
+        '@id': `${pageUrl}#faq`,
+        inLanguage: meta.lang,
         isPartOf: { '@id': siteId },
         mainEntity: faq.items.map((item) => ({
           '@type': 'Question',
@@ -143,7 +160,7 @@ export function StructuredData() {
          Google para um endereço que não existe é pior que não apontar. */
       {
         '@type': 'ItemList',
-        name: `Projetos desenvolvidos pela ${site.name}`,
+        name: ui.projects.schemaName,
         itemListElement: projects.items.map((project, i) => ({
           '@type': 'ListItem',
           position: i + 1,

@@ -1,0 +1,104 @@
+/* ==========================================================================
+   FAQ (Faq.jsx) — a resposta chega como mensagem.
+
+   Ao abrir uma pergunta, os três pontos do "digitando…" aparecem por um
+   instante e dão lugar ao balão da resposta. É só CSS, ligado ao `.is-open`
+   do cartão: fechar e abrir de novo repete. Com movimento reduzido, a regra
+   global de index.css zera as animações e o balão aparece direto. Sem
+   JavaScript a primeira pergunta já vem aberta, com o balão pronto.
+   ========================================================================== */
+
+/* Brilho que segue o mouse dentro do cartão */
+.faq-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    22rem circle at var(--mx, 50%) var(--my, 0%),
+    rgb(255 255 255 / 0.06),
+    transparent 60%
+  );
+  transition: opacity 0.4s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .faq-item:hover::before {
+    opacity: 1;
+  }
+}
+
+/* O "digitando…": três pontos num balão, por cima do lugar da resposta */
+.faq-typing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  gap: 5px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 1rem 1rem 1rem 0.375rem;
+  background: rgb(255 255 255 / 0.05);
+  padding: 0.8rem 0.95rem;
+  opacity: 0;
+  pointer-events: none;
+}
+.faq-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.7);
+}
+
+.faq-item.is-open .faq-typing {
+  animation: faq-typing 0.8s ease both;
+}
+.faq-item.is-open .faq-typing span {
+  animation: faq-dot 0.5s ease-in-out infinite alternate;
+}
+.faq-item.is-open .faq-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.faq-item.is-open .faq-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.faq-item.is-open .faq-bubble {
+  transform-origin: 0% 100%;
+  animation: faq-bubble 0.55s cubic-bezier(0.34, 1.35, 0.64, 1) 0.6s both;
+}
+
+/* O termo buscado, marcado no texto */
+.faq-item mark {
+  border-radius: 0.25em;
+  background: rgb(255 255 255 / 0.16);
+  color: var(--color-ink);
+  padding: 0 0.12em;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+@keyframes faq-typing {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes faq-dot {
+  to {
+    transform: translateY(-4px);
+    opacity: 0.4;
+  }
+}
+@keyframes faq-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+}

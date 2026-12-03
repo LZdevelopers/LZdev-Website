@@ -1,365 +1,429 @@
 # LZdev — Website
 
-Site institucional da LZdev: desenvolvimento de sites, landing pages e sistemas
-web sob medida. Página única focada em conversão, em nove seções nesta ordem:
+![Capa do site da LZdev: a estrela da marca sobre a plataforma de luz, em fundo preto](public/og-cover.png)
 
-1. **Hero** — o que fazemos, em uma frase, e o CTA principal
-2. **Serviços** — o que se contrata: o que é, para quem é e o que entra
-3. **Projetos** — prova de entrega
-4. **Tecnologias** — a stack de trabalho
-5. **O custo invisível** — o prejuízo de não ter um site profissional
-6. **Diferenciais** — por que escolher a LZdev
-7. **Equipe** — quem escreve o código
-8. **FAQ** — accordion de objeções
-9. **Fale com a gente** — formulário, WhatsApp, e-mail e redes sociais
+Site institucional da **LZdev**, que desenvolve sites, landing pages e sistemas
+web sob medida. É uma página única, pensada para conversão, em **português,
+inglês e espanhol**, pré-renderizada para o Google e para as redes sociais.
+
+**No ar:** <https://lzdev.com.br> · [/en](https://lzdev.com.br/en) · [/es](https://lzdev.com.br/es)
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
+
+## Sumário
+
+- [Destaques](#destaques)
+- [Stack](#stack)
+- [Comandos](#comandos)
+- [Onde mudar as coisas](#onde-mudar-as-coisas)
+- [Idiomas](#idiomas)
+- [Regras de conteúdo (e as travas do build)](#regras-de-conteúdo-e-as-travas-do-build)
+- [As seções por dentro](#as-seções-por-dentro)
+- [Publicação](#publicação)
+- [Estrutura](#estrutura)
+- [Marca, imagens e fontes](#marca-imagens-e-fontes)
+- [Acessibilidade e movimento](#acessibilidade-e-movimento)
+
+## Destaques
+
+- **A marca em 3D no Hero.** A estrela da LZdev é desenhada em Canvas 2D, sem
+  biblioteca. Ela gira sozinha, devagar, como um objeto só, e quem arrasta
+  assume o giro.
+- **Três idiomas com URL própria.** `/`, `/en` e `/es`, cada um com `lang`,
+  canonical, `hreflang` e dados estruturados próprios.
+- **HTML completo sem JavaScript.** O prerender coloca a página inteira no HTML
+  publicado: WhatsApp, LinkedIn e rastreadores de IA leem o conteúdo, não um
+  `<div>` vazio.
+- **Pouco texto à vista.** A página mostra o que se lê de relance. O detalhe
+  aparece quando o visitante pede (acordeões, logos com detalhe ao passar o
+  mouse, miniaturas que mostram o formato de cada serviço) e continua no HTML
+  para o Google.
+- **O build revisa a si mesmo.** `npm run check` reprova o deploy por link
+  quebrado, SEO inconsistente, idioma errado, preço, prazo ou número sem
+  comprovação.
+- **Cinco dependências.** React, React DOM, as duas fontes e o Lenis (rolagem
+  suave, ~4 kB). Sem biblioteca de animação, de ícones, de formulário ou de
+  rotas.
 
 ## Stack
 
-React 19 · Vite 7 · Tailwind CSS v4 — quatro dependências no total.
+React 19 · Vite 7 · Tailwind CSS v4 · prerender próprio (`renderToString` +
+`hydrateRoot`) · hospedagem na Vercel.
 
-Sem biblioteca de animação, sem biblioteca de ícones, sem biblioteca de
-formulário e sem roteador: todas as interações são CSS moderno + hooks próprios,
-e os ícones são SVG inline. O resultado é um bundle pequeno e sem dependências
-para manter.
+Todas as interações são CSS moderno e hooks próprios, e os ícones são SVG
+inline. A única biblioteca de interface é o [Lenis](https://lenis.darkroom.engineering/),
+que suaviza a rolagem da roda do mouse (ver "Rolagem e desempenho").
 
 ## Comandos
 
 ```bash
-npm install      # instala dependências
-npm run dev      # servidor de desenvolvimento
-npm run build    # build de produção em dist/ (SEO + prerender + check)
-npm run preview  # serve o build para conferência
-npm run check    # revisão automática do build (links, headings, alt, SEO)
+npm run dev         # servidor de desenvolvimento
+npm run build       # build de produção em dist/ (SEO + prerender + revisão)
+npm run preview     # serve o build (cada idioma pelo seu index.html, como na Vercel)
+npm run check       # revisão automática do build
 npm run check:prod  # testes HTTP do site no ar (domínio, redirects, 404, cabeçalhos)
 
-npm run seo      # reescreve o <head>, robots.txt, sitemap.xml e o manifest
-npm run icons    # regera os ícones da marca (e o favicon.ico) a partir de brand/logo.png
-npm run og       # regera a imagem de compartilhamento (og-cover.png)
-npm run fonts    # copia as fontes de node_modules para public/fonts
-npm run images   # gera os WebP das capturas de projeto (precisa de Chrome ou Edge)
-npm run assets   # icons + og + fonts de uma vez
+npm run seo         # reescreve o <head>, robots.txt, sitemap.xml e o manifest
+npm run icons       # regera os ícones da marca a partir de brand/logo.png
+npm run og          # regera a imagem de compartilhamento (og-cover.png)
+npm run fonts       # copia as fontes de node_modules para public/fonts
+npm run images      # gera os WebP das capturas e das fotos da equipe (precisa de Chrome ou Edge)
+npm run assets      # icons + og + fonts de uma vez
 ```
 
-> **Produção, domínio e Search Console:** ver [`docs/SEO-PRODUCAO.md`](docs/SEO-PRODUCAO.md)
-> — diagnóstico, configuração da Vercel, procedimento de publicação e de
-> acompanhamento da indexação.
-
-### O que o `npm run build` faz
+O `npm run build` encadeia cinco passos:
 
 ```
-npm run seo                     grava as meta tags, robots.txt, sitemap e manifest
+npm run seo                     meta tags, robots.txt, sitemap e manifest
 vite build                      o bundle do site em dist/
 vite build --ssr entry-server   um bundle de servidor em dist-ssr/ (temporário)
-node scripts/prerender.mjs      renderiza a página dentro de dist/index.html
-                                (e copia para dist/<rota>/ cada rota de ROUTES)
-node scripts/check-seo.mjs      a revisão automática — um ERRO reprova o build
+node scripts/prerender.mjs      renderiza a página em cada idioma e escreve
+                                dist/index.html, dist/en/, dist/es/ e as rotas de seção
+node scripts/check-seo.mjs      a revisão automática: um ERRO reprova o build
 ```
 
-O último passo é o que importa mais para o Google e para as redes sociais: sem
-ele, o HTML publicado é literalmente `<div id="root"></div>`. O Google executa
-JavaScript e acabaria vendo o conteúdo, mas o rastreador do WhatsApp, do
-LinkedIn, do Facebook, do Discord e a maioria dos rastreadores de IA **não
-executam JavaScript** — para eles a página não teria um parágrafo, e os dados
-estruturados não existiriam. Depois do prerender o HTML sai do build com a página
-inteira dentro, e o React apenas hidrata o que já está na tela (`src/main.jsx`).
+Com erro na revisão, o deploy da Vercel falha e a versão anterior continua no
+ar.
 
-O `npm run check` roda no fim de todo build: ele lê `dist/` e reclama de âncora
-ou rota que não existe, link sem destino, imagem sem `alt`, heading pulando
-nível, `title` comprido, `noindex` acidental, canonical inconsistente, JSON-LD
-inválido, sitemap fora do protocolo ou com URL não canônica, robots bloqueando
-algo, `og:image` não publicada e hash da CSP do `vercel.json` desatualizado. Sai
-com código 1 só em erro de verdade — e aí o deploy da Vercel falha, mantendo no
-ar a versão anterior.
+> **Produção, domínio e Search Console:** ver
+> [`docs/SEO-PRODUCAO.md`](docs/SEO-PRODUCAO.md).
 
 ## Onde mudar as coisas
 
-**O conteúdo do site vive em `src/data/site.js`** — textos, listas, links,
-serviços, projetos e FAQ. Alterar copy nunca exige tocar em JSX. As seções estão
-numeradas no arquivo na mesma ordem em que aparecem na página.
+| Quero mudar… | Arquivo |
+|---|---|
+| Qualquer texto, lista, link, serviço, projeto ou pergunta do FAQ | `src/data/site.js` (e as traduções, ver [Idiomas](#idiomas)) |
+| `title`, `description`, Open Graph, domínio, URLs do sitemap | `src/data/seo.js` |
+| E-mail, WhatsApp e redes de cada pessoa | objetos `enzo` e `luis` no topo de `src/data/site.js` |
+| A ordem das seções | `src/App.jsx` |
+| Cores, raios, fontes, animações globais | `src/styles/index.css` (bloco `@theme`) |
 
-**Os metadados vivem em `src/data/seo.js`** — domínio, `title`, `description`,
-Open Graph e a lista de URLs do sitemap. Nenhum outro arquivo-fonte repete o
-domínio: `npm run seo` propaga o valor para o `<head>` do `index.html`, para o
-`robots.txt`, para o `sitemap.xml` e para o `site.webmanifest`, e o JSON-LD lê o
-mesmo arquivo em tempo de render. **Trocar de domínio é editar uma linha.**
+**Alterar texto nunca exige mexer em JSX.** As seções aparecem em
+`site.js` na mesma ordem e com a mesma numeração da página.
 
-O bloco do `index.html` entre `<!-- SEO:START -->` e `<!-- SEO:END -->` é
-gerado. Editar ali funciona até o próximo build.
+**O domínio aparece num lugar só.** `npm run seo` leva o valor de `seo.js` para
+o `<head>`, o `robots.txt`, o `sitemap.xml` e o manifest, e o JSON-LD lê o mesmo
+arquivo. O bloco do `index.html` entre `<!-- SEO:START -->` e `<!-- SEO:END -->`
+é gerado, então editar ali só vale até o próximo build.
 
-### Serviços — a lista é contrato
-
-`services` em `src/data/site.js` alimenta ao mesmo tempo os cards da seção
-Serviços e os nós `Service` do JSON-LD. **O schema espelha a tela**: anunciar ao
-Google um serviço que a página não mostra é marcação enganosa e custa a
-elegibilidade a resultados enriquecidos do site inteiro. Serviço novo entra ali
-primeiro.
-
-Por isso `SaaS`, `automações` e `APIs` saíram do `title` e do JSON-LD: estavam
-anunciados no HTML antigo e nenhuma seção do site os sustentava. E pelo mesmo
-motivo os nós `Service` não têm `offers` — o preço saiu dos cards, então saiu
-também do schema.
-
-### Sem preço e sem prazo — e existe uma trava
-
-Cada card de Serviços tinha um pé com "A partir de R$ 1.800" e "cerca de 1
-semana". Os dois saíram por decisão da LZdev: valor e cronograma sem escopo
-definido são chute, e chute publicado vira âncora contra a própria proposta (o
-visitante decide por um número antes de saber o que está comprando) e promessa
-que alguém cobra depois. Os dois voltam na conversa, onde existe escopo para
-sustentá-los.
-
-Isso é **regra do site, não preferência de quem escreveu o texto**:
-`npm run check` varre o HTML publicado e **reprova o build** se um preço
-(`R$ …`, "… reais"), um prazo ("em 7 dias", "2 a 3 semanas") ou um número de
-vitrine sem comprovação ("30+ projetos", "100% de satisfação") reaparecer em
-qualquer lugar da página — inclusive vindo de outro arquivo, de uma tradução ou
-de um CMS. Os números do painel do Hero não contam: ele é um `role="img"` e a
-varredura o ignora inteiro.
-
-### Contatos do time
-
-E-mail, WhatsApp, GitHub e Instagram dos dois desenvolvedores saem dos objetos
-`enzo` e `luis`, no topo de `src/data/site.js`. **Trocar o link ali atualiza o
-site inteiro** — cartão da pessoa na Equipe, redes da seção de contato, canais
-diretos, botão flutuante e o JSON-LD — porque nenhum desses lugares repete a URL.
-
+**Contatos também.** Trocar um link nos objetos `enzo` e `luis` atualiza o
+cartão da Equipe, a área de contato, o botão flutuante e o JSON-LD de uma vez.
 O primeiro item de `contact.whatsapps` é o canal principal: é dele que saem o
-botão flutuante e o envio do formulário, que precisam de um destino só.
+botão flutuante e o envio do formulário.
 
-### ⚠️ Antes de publicar
+## Idiomas
 
-Nenhum dado obrigatório está faltando (`npm run check` avisa se um marcador
-FALTA aparecer em `src/data/site.js`). Ficam vazios de propósito, como opcionais:
+| Idioma | URL | Conteúdo |
+|---|---|---|
+| Português (padrão, `x-default`) | `/` | `src/data/site.js` |
+| English | `/en` | `src/data/site.en.js` |
+| Español | `/es` | `src/data/site.es.js` |
+
+- **Texto novo entra nos três arquivos.** Os de tradução têm a mesma forma do
+  português. As listas usam `translate()`, que pega do português os campos que
+  não são texto (ícone, imagem, link) e troca só as frases.
+- **Os idiomas ficam em `src/i18n/locales.js`.** Acrescentar um idioma é
+  acrescentar uma linha ali e um arquivo de conteúdo. Rotas, `hreflang`,
+  sitemap, seletor e revisão leem essa lista.
+- **O seletor do header** usa links de verdade (`<a href="/en">`), então
+  funciona sem JavaScript. Com JavaScript, ele mantém a seção que está sendo
+  lida: quem troca de idioma no FAQ cai no FAQ do outro idioma.
+- **Os metadados de cada idioma** (`title`, `description`, `og:locale`) ficam
+  em `localized`, dentro de `src/data/seo.js`.
+- O atendimento descrito nas traduções continua sendo "remoto em todo o
+  Brasil", e o JSON-LD declara `availableLanguage: pt-BR`. Atualize os dois se
+  a LZdev passar a atender em inglês ou espanhol.
+- **As traduções EN e ES ainda não passaram por revisão de nativo.**
+
+## Regras de conteúdo (e as travas do build)
+
+**Sem preço e sem prazo.** Valor e cronograma sem escopo definido são chute, e
+chute publicado vira âncora contra a própria proposta e promessa que alguém
+cobra depois. Os dois aparecem na conversa, quando já existe escopo.
+
+**Sem número de vitrine sem comprovação.** A seção "Nossos números" (30+
+projetos, 100% de satisfação…) saiu em 21/10/2026 por esse motivo, e `/numeros`
+redireciona para a raiz.
+
+As duas regras são verificadas pelo build: `npm run check` varre o texto
+visível dos três idiomas e **reprova o build** se aparecer um preço (`R$ …`,
+`$…`, "reais"), um prazo ("em 7 dias", "2 a 3 semanas", "in 2 weeks") ou um
+número de vitrine. A regra vale também para texto que venha de tradução ou de
+outro arquivo.
+
+**O schema espelha a tela.** `services` alimenta os cards e os nós `Service` do
+JSON-LD ao mesmo tempo. Serviço novo entra ali primeiro. Anunciar ao Google o
+que a página não mostra é marcação enganosa, e por isso os nós `Service` também
+não têm `offers`.
+
+**Link vazio nunca vira botão morto.** Uma rede em `contact.socials` só aparece
+com `href`. Um projeto sem `url` mostra "Publicação em breve". Sem `image` ou
+`photo`, o card desenha uma moldura de espera ou as iniciais, nunca uma imagem
+quebrada. O portfólio só mostra projeto que abre, e o `npm run check:prod` abre
+cada botão de projeto da página publicada.
+
+Campos opcionais que ficam vazios de propósito:
 
 | O quê | Onde | Vazio significa |
 |---|---|---|
-| Foto real e aprovada de cada pessoa | `team.members[].photo` — arquivo dentro de `public/` (a CSP bloqueia imagem de outro domínio) | o cartão mostra as iniciais |
 | Perfis **oficiais** da LZdev | `contact.socials` | o bloco "Também estamos aqui" não aparece |
 
-Perfil pessoal não entra em `contact.socials`: a área de contato é da empresa.
-GitHub e portfólio de cada pessoa ficam no cartão da Equipe.
+**Fotos da equipe.** Ficam em `public/equipe/` (no próprio domínio, porque a
+CSP bloqueia imagem de fora) como JPEG, apontadas por `team.members[].photo`,
+com a dimensão real em `photoSize`. Para trocar uma foto: substitua o JPEG,
+atualize `photoSize` e rode `npm run images`, que gera os WebP em 480, 800 e
+1024 px. O card usa um `<picture>`: o navegador baixa só o WebP na largura da
+tela, e o JPEG fica de reserva. Sem `photo`, o cartão mostra as iniciais.
 
-A seção "Nossos números" (30+ projetos, 20+ clientes, 10+ tecnologias e 100% de
-satisfação) saiu em 21/10/2026: os números não tinham comprovação. O endereço
-`/numeros` redireciona para a raiz (`vercel.json`), e `npm run check` reprova o
-build se um número de vitrine desses voltar ao texto da página.
+## As seções por dentro
 
-Kimori Korean Food e Tio Preto Barbearia saíram do portfólio em 21/10/2026: as
-aplicações deixaram de responder. O portfólio só mostra projeto que abre — o
-`npm run check:prod` abre cada botão de projeto da página publicada.
+| # | Seção | Como ela fala pouco |
+|---|---|---|
+| 1 | **Hero** | Uma frase, um subtítulo, dois botões e a estrela 3D |
+| 2 | **Serviços** | Cada card abre com uma miniatura animada do formato |
+| 3 | **Projetos** | Carrossel com captura e link para o site no ar |
+| 4 | **Tecnologias** | Logos em três painéis; a frase de cada um aparece sob demanda |
+| 5 | **O custo invisível** | Título e consequência à vista; problema e saída num acordeão |
+| 6 | **Diferenciais** | Abas: lista à esquerda, vitrine com ilustração animada e uma frase à direita |
+| 7 | **Equipe** | Nome, uma frase e os links da pessoa |
+| 8 | **FAQ** | Busca, perguntas com ícone e assunto, resposta em forma de mensagem |
+| 9 | **Contato** | Formulário que abre no WhatsApp, e-mail e redes |
 
-**Link vazio nunca gera botão morto.** Uma rede em `contact.socials` só aparece
-com `href` preenchido; um projeto sem `url` mostra o selo "Publicação em breve"
-em vez de um botão que não abre nada. Imagens são opcionais pelo mesmo motivo:
-enquanto `image` / `photo` estiverem vazios, o card desenha a moldura de espera
-(projetos) ou o avatar de iniciais (equipe) — nunca uma imagem quebrada.
+### Hero: a estrela 3D
 
-### Google Search Console
+`hero/HeroMark3D.jsx` desenha a marca como um sólido em grafite e prata, levemente
+translúcido (`FACE_ALPHA` = 0,84), com as arestas do logo em branco. A superfície
+tem 24 facetas, as 8 pontas da estrela, ordenadas por profundidade. As facetas de
+costas também são desenhadas, escuras e com aresta fraca, e aparecem apagadas através
+da frente. A geometria fica em `hero/starGeometry.js`,
+um módulo sem DOM que desenha tanto o canvas quanto o SVG de reserva do HTML
+pré-renderizado, na mesma pose.
 
-O domínio já está verificado por DNS (propriedade do tipo Domínio) e o sitemap
-`https://lzdev.com.br/sitemap.xml` já foi enviado. Por isso
-`googleSiteVerification` em `src/data/seo.js` continua `null`: a tag HTML só seria
-necessária para verificar uma propriedade de prefixo de URL por outro método.
-**Nunca preencha com um valor inventado** — uma tag falsa não valida nada.
+- **Giro natural.** Ela gira sozinha, devagar (uma volta a cada ~18 s). Os dois
+  tetraedros giram juntos, como um corpo rígido, e por isso o desenho continua
+  sendo o logo.
+- **Arrastar assume o giro**, com inércia. Ao soltar, a velocidade volta aos
+  poucos ao giro de cruzeiro. Só a estrela se arrasta: o arraste (e o cursor de
+  "pegar") vale em cima das facetas pintadas, não na poeira em volta.
+- **Entrada sorteada.** A cada visita, uma de três animações é sorteada:
+  montagem, traçado ou estilhaços (`INTROS` em `HeroMark3D.jsx`).
+  `?entrada=tracado` na URL força uma, para conferir.
+- **Mouse por cima: ímã.** As pontas perto do cursor se esticam na direção
+  dele, e o giro desacelera um pouco. O ímã se apaga enquanto um efeito de
+  clique roda (`clickMix`), então nunca interfere no clique. Com movimento
+  reduzido, fica desligado. (Lanterna, aramado, olhar, brilho, órbita e pulso
+  foram testados e saíram em 03/12/2026.)
+- **A poeira não gira junto.** Os pontos em volta têm o próprio giro, lento;
+  arrastar, rolar ou clicar mexe só na estrela.
+- **Giro com a rolagem.** Descer a página gira a estrela para a frente, subir
+  gira para trás.
+- **O botão "Solicitar orçamento" não mexe na estrela.** A reação antiga
+  (estrela de frente, onda de choque, plataforma acesa) saiu em 03/12/2026.
+- **Cliques.** Um clique ou toque sem arrastar dispara um efeito, em ciclo
+  (`CLICK_ORDER`), com faíscas (sem anéis de onda de choque):
+  - **onda**: as pontas se abrem uma depois da outra, no sentido do relógio a
+    partir do topo, e voltam com mola;
+  - **implodir**: as pontas se recolhem para dentro, a estrela encolhe e
+    acende, e elas saltam de volta, passando do lugar.
 
-Acompanhamento da indexação, status esperados e diagnóstico:
-[`docs/SEO-PRODUCAO.md`](docs/SEO-PRODUCAO.md), seção 7.
+  Abrir, separar, pirueta, pião, gelatina, estilhaçar, batida e pulo foram testados e
+  saíram em 03/12/2026.
+
+  Clicar no meio de um efeito dá um tranco no giro. **Cinco cliques rápidos**
+  (em 2,4 s) disparam a **supernova**: a estrela encolhe, esquenta e explode
+  em todas as direções, empurrando a poeira, e se remonta. Não há aviso na
+  tela: é uma surpresa. O efeito ativo fica em `data-effect` na `.hero-mark`.
+- **Espaço para os efeitos.** O canvas sangra 22% para cada lado da caixa
+  (sem receber o ponteiro), e o alcance da explosão encolhe quando a tela é
+  estreita, para as pontas não serem cortadas.
+- **O desenho para quando o Hero sai da tela**, e para também com a aba oculta.
+  A densidade de pixels do canvas é limitada pela área (~1,6 milhão de pixels),
+  a poeira é um sprite pré-desenhado e a aura pinta só o quadrado do círculo.
+- **Sem JavaScript**, aparece o SVG na mesma pose.
+- **Com movimento reduzido**, ela fica parada no formato do logo: sem
+  entrada, sem giro sozinho, sem giro pela rolagem, sem inclinação pelo mouse
+  e sem faíscas. O clique é sempre a onda. Arrastar continua
+  funcionando, e ao soltar ela volta ao logo pelo múltiplo de 120° mais próximo.
+
+### Diferenciais
+
+`why/WhyArt.jsx` tem as sete ilustrações em SVG no próprio HTML. Cada uma se
+anima quando o diferencial é escolhido: o ponteiro do medidor sobe e a nota
+conta até 98, o resultado de busca sobe para o 1º lugar, o código se escreve, a
+resposta do suporte chega depois do "digitando…". As animações ficam em
+`src/styles/why.css`, sob `.is-playing`, que o painel recebe quando está ativo
+e a vitrine já entrou na tela. O estado parado é o final: sem JavaScript ou com
+movimento reduzido, a ilustração aparece pronta. O campo `art` de cada item
+escolhe a ilustração.
+
+### FAQ
+
+A busca filtra por pergunta, resposta e assunto, sem acento nem maiúscula, e
+marca o termo no texto. Sem resultado, a seção oferece perguntar direto. Aberta,
+a resposta chega como mensagem: três pontos de "digitando…" e depois o balão
+(`src/styles/faq.css`). Todas as respostas continuam no HTML, na mesma redação
+do FAQPage. O campo `icon` de cada pergunta fica em `site.js`, e EN e ES herdam.
+
+### Serviços
+
+`services/ServiceVisual.jsx` desenha uma miniatura por formato, só com blocos de
+CSS, sem imagem e sem texto: a landing page é uma coluna que rola até o botão,
+o site institucional tem menu de várias páginas e o sistema tem painel com
+gráfico. A miniatura parada já mostra o estado pronto. O movimento acontece só
+no hover do card, e só com mouse (`src/styles/services.css`). O campo `visual`
+de cada serviço escolhe a miniatura.
+
+### Tecnologias e Custo invisível
+
+Em **Tecnologias**, cada logo é um `<button>` que troca a frase no rodapé do
+painel, por mouse, toque ou teclado. As pastilhas da base (HTML, CSS e
+JavaScript) também, com o campo `text` em `extras`. A dica "Passe o mouse…" só
+aparece em telas com mouse. As frases continuam todas no HTML,
+empilhadas na mesma célula do grid, para o painel não mudar de altura.
+
+No **Custo invisível**, cada prejuízo é um `<details>` nativo. Funciona sem
+JavaScript, e o texto fechado continua indexável. A animação de abrir usa
+`::details-content` onde o navegador suporta.
+
+### Equipe
+
+Os cartões não dividem áreas nem listam tecnologia. A seção promete que o
+cliente fala direto com quem escreve o código, e separar "front" de "back"
+criaria a pergunta que ela existe para eliminar. O fundo (`team.css`) é
+textura: uma trama de pontos e um halo que acompanha o cursor de longe.
+
+### Formulário de contato
+
+O formulário valida no cliente e monta uma mensagem que abre no WhatsApp
+(`wa.me`), sem backend. Para enviar a um endpoint no futuro, troque o
+`window.open` do `onSubmit` em `src/components/sections/Contact.jsx` por um
+`fetch`. A montagem da mensagem já está separada.
+
+O formulário e o card "Prefere falar direto?" têm sempre a mesma altura: os dois
+esticam até a linha do grid, e o espaço que sobra fica antes do rodapé de cada um.
 
 ## Publicação
 
-O site está na **Vercel**, com DNS na Cloudflare. O `vercel.json` define os
-cabeçalhos de segurança (CSP, nosniff, Referrer-Policy, proteção contra iframe),
-o cache de um ano dos assets com hash, `/projetos/` → `/projetos`,
-`/index.html` → `/` e `/numeros` (seção removida) → `/`. **O host principal
-(`lzdev.com.br` × `www`) não fica no `vercel.json`, e sim no painel da
-Vercel** — ver
-[`docs/SEO-PRODUCAO.md`](docs/SEO-PRODUCAO.md), seção 4. Depois de cada deploy:
-`npm run check:prod`.
+O site está na **Vercel**, com DNS na Cloudflare. O `vercel.json` define:
 
-O site é estático: `dist/` funciona em qualquer host. Dois detalhes de
-configuração que mudam o comportamento do Google:
+- os cabeçalhos de segurança (CSP, nosniff, Referrer-Policy, proteção contra
+  iframe);
+- o cache de um ano dos assets com hash;
+- os redirects `/projetos/` → `/projetos`, `/index.html` → `/` e `/numeros` → `/`.
 
-- **`404.html`** — Netlify, Vercel, GitHub Pages, Cloudflare Pages e Nginx
-  (`error_page 404 /404.html;`) usam esse arquivo automaticamente. Ele é um HTML
-  solto, com CSS embutido: funciona sem o bundle, que muda de nome a cada build.
-- **NÃO configure reescrita de SPA** (`/* → /index.html`). Este site não tem
-  roteador: com a reescrita, qualquer endereço errado devolveria a home com
-  status 200, e o Google trataria isso como *soft 404* — página inexistente
-  indexada como conteúdo. Sem a reescrita, o host devolve 404 de verdade e a
-  página de erro aparece.
+O host principal (`lzdev.com.br` × `www`) é configurado no painel da Vercel, e
+não no `vercel.json`. Ver [`docs/SEO-PRODUCAO.md`](docs/SEO-PRODUCAO.md), seção
+4. Depois de cada deploy, rode `npm run check:prod`.
+
+O site é estático, e `dist/` funciona em qualquer host, com dois cuidados:
+
+- **`404.html`** é usado automaticamente pela Vercel, Netlify, GitHub Pages,
+  Cloudflare Pages e Nginx. É um HTML solto, com CSS embutido.
+- **Não configure reescrita de SPA** (`/* → /index.html`). Sem roteador,
+  qualquer endereço errado devolveria a home com status 200, e o Google
+  trataria isso como *soft 404*.
+
+**Search Console:** o domínio está verificado por DNS e o sitemap já foi
+enviado. Por isso `googleSiteVerification` em `seo.js` continua `null`. Nunca
+preencha esse campo com um valor inventado.
 
 ## Estrutura
 
 ```
-brand/logo.png           arte original da marca (fonte dos ícones, NÃO publicada)
-docs/SEO-PRODUCAO.md     produção: domínio, Vercel, Search Console, verificações
-vercel.json              cabeçalhos de segurança e cache, barra final, redirects
+brand/logo.png               arte original da marca (fonte dos ícones, NÃO publicada)
+docs/SEO-PRODUCAO.md         produção: domínio, Vercel, Search Console, verificações
+vercel.json                  cabeçalhos de segurança e cache, barra final, redirects
 public/
-├─ 404.html              página de erro, com CSS embutido (não depende do bundle)
-├─ fonts/                as duas famílias em .woff2 (subconjunto latino)
-├─ diferenciais/         as ilustrações SVG da seção Diferenciais
-├─ marcas/               logo que não cabe em SVG inline (Composer)
-├─ projetos/             capturas em PNG + variantes WebP (`npm run images`)
-└─ …                     ícones, favicon.ico, og-cover.png, robots.txt,
-                         sitemap.xml e o manifest — todos GERADOS, não edite à mão
+├─ 404.html                  página de erro, com CSS embutido
+├─ fonts/                    as duas famílias em .woff2 (subconjunto latino)
+├─ equipe/                   fotos da equipe em JPEG + variantes WebP (`npm run images`)
+├─ marcas/                   logo que não cabe em SVG inline (Composer)
+├─ projetos/                 capturas em PNG + variantes WebP (`npm run images`)
+└─ …                         ícones, og-cover.png, robots.txt, sitemap.xml e
+                             manifest: todos GERADOS, não edite à mão
 scripts/
-├─ lib/png.mjs           codec de PNG sem dependências
-├─ lib/mark.mjs          recorte e reamostragem da arte da marca
-├─ generate-icons.mjs    favicons, favicon.ico, apple-touch-icon e ícones do manifest
-├─ generate-og.mjs       public/og-cover.png (1200x630)
-├─ generate-seo.mjs      <head>, robots.txt, sitemap.xml, site.webmanifest
-├─ copy-fonts.mjs        as duas fontes latinas para public/fonts
-├─ optimize-images.mjs   WebP responsivo das capturas, via Chrome/Edge local
-├─ prerender.mjs         injeta o HTML renderizado em dist/index.html
-├─ check-seo.mjs         revisão automática do build (roda no `npm run build`)
-└─ check-prod.mjs        testes HTTP do site publicado
+├─ lib/seo-head.mjs          o <head> de cada idioma (canonical, hreflang, OG)
+├─ lib/png.mjs, lib/mark.mjs codec de PNG e recorte da marca, sem dependências
+├─ generate-*.mjs            ícones, og-cover, SEO
+├─ prerender.mjs             renderiza os três idiomas e todas as rotas de seção
+├─ check-seo.mjs             revisão automática do build
+└─ check-prod.mjs            testes HTTP do site publicado
 src/
 ├─ data/
-│  ├─ site.js            fonte única de conteúdo
-│  ├─ seo.js             fonte única de metadados e do domínio
-│  └─ images.json        variantes WebP das capturas (gerado)
-├─ styles/
-│  ├─ fonts.css          @font-face das duas famílias (subconjunto latino)
-│  ├─ index.css          tokens de design, utilities, keyframes
-│  ├─ hero.css           estilos exclusivos do Hero (variáveis --hero-*)
-│  └─ team.css           fundo discreto da seção Equipe
-├─ hooks/                reveal, scroll, seção ativa, altura da barra
-├─ lib/anchors.js        ROUTES (fonte única das rotas de seção) e a rolagem
+│  ├─ site.js                conteúdo em português (fonte das formas)
+│  ├─ site.en.js, site.es.js traduções
+│  └─ seo.js                 metadados, domínio e metadados por idioma
+├─ i18n/
+│  ├─ locales.js             lista de idiomas e funções de rota (sem React)
+│  └─ LocaleContext.jsx      useContent, useLocalePath, fill()
+├─ styles/                   index.css (tokens), hero.css, services.css, team.css
+├─ hooks/                    reveal, scroll, seção ativa, altura da barra
+├─ lib/anchors.js            rotas de seção em todos os idiomas e a rolagem
 ├─ components/
-│  ├─ primitives/        Section, Reveal, Card, Button, Carousel, Icon
-│  ├─ layout/            Navbar, Footer, WhatsAppFab, GridBackdrop, Logo, StructuredData
-│  └─ sections/          uma seção por arquivo
-│     └─ hero/           composição do Hero: Backdrop, Stage, Dashboard
-├─ App.jsx               ordem das seções
-├─ main.jsx              hidrata (produção) ou monta (dev)
-└─ entry-server.jsx      entrada usada só pelo prerender
+│  ├─ primitives/            Section, Reveal, Card, Button, Carousel, Icon
+│  ├─ layout/                Navbar, LanguageSwitcher, Footer, StructuredData…
+│  └─ sections/              uma seção por arquivo
+│     ├─ hero/               HeroStage, HeroMark3D, starGeometry, HeroBackdrop
+│     └─ services/           ServiceVisual (miniaturas dos formatos)
+├─ App.jsx                   ordem das seções
+├─ main.jsx                  lê o idioma da URL e hidrata
+└─ entry-server.jsx          render(idioma), usado só pelo prerender
 ```
 
-### Ícones da marca
+## Marca, imagens e fontes
 
-`brand/logo.png` é a arte original e a **única fonte** dos ícones. Ela fica fora
-de `public/` de propósito: tem 1,1 MB, nenhum navegador jamais a pede e em
-`public/` ela era publicada junto do site.
+**Ícones.** `brand/logo.png` é a única fonte dos ícones e fica fora de
+`public/` de propósito, porque tem 1,1 MB e nenhum navegador a pede.
+`npm run icons` recorta o canvas morto, centraliza a estrela num quadrado e
+gera cada tamanho. Nos tamanhos de aba (16, 32 e 48 px) o script engrossa o
+traço antes de reduzir e reforça o contraste depois; a dose fica na tabela
+`TARGETS`. `ICON_THEME=white npm run icons` inverte a placa.
 
-A arte vem num canvas 3:2 com ~300px de vazio de cada lado — usá-la direto em
-qualquer slot quadrado distorce a marca. `npm run icons` recorta o canvas morto,
-centra a arte num quadrado (sem esticar) e reamostra para cada destino:
+**Imagem de compartilhamento.** `public/og-cover.png` (1200×630) é gerada por
+`npm run og` e não tem texto: as redes desenham `og:title` ao lado. Para uma
+capa com texto, exporte 1200×630 e sobrescreva o arquivo.
 
-- `logo-mark-256.png` — transparente, usado pelo `<Logo />` na página
-- `favicon-16/32/48/180.png` e `apple-touch-icon.png` — sobre placa **preta**
-  (`#000000`) com a estrela em branco, porque a arte nasce branca e sozinha
-  desapareceria numa aba de tema claro
-- `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` — os tamanhos que o
-  `site.webmanifest` exige para o site poder ser instalado na tela inicial
+**Fontes.** `src/styles/fonts.css` aponta para `public/fonts`, só com o
+subconjunto latino, e o `index.html` pré-carrega os dois arquivos. Para
+atualizar: `npm update` e depois `npm run fonts`.
 
-A marca é um merkaba em wireframe e é ela que vai em **todos** os tamanhos. O
-problema é o traço: ~3% da largura do símbolo, ou seja meio pixel a 16px, que a
-média de área devolve em cinza médio. Nos tamanhos de aba (16/32/48) o script
-compensa em dois passos — engrossa o traço na arte em resolução cheia (filtro de
-máximo) *antes* de reduzir, e estica o contraste do alpha *depois*, para a linha
-chegar branca e o vão entre as arestas ficar preto. A dose é por tamanho e vive na
-tabela `TARGETS`. A 180px nada disso entra, lá o traço já tem corpo.
-`ICON_THEME=white npm run icons` inverte a placa (branca, arte em preto).
-
-### Imagem de compartilhamento
-
-`public/og-cover.png` (1200×630) é gerada por `npm run og` com a linguagem visual
-do site: preto puro, a malha de 72px, os halos de alfa baixo e a plataforma de luz
-sob a marca. Ela **não tem texto** — rasterizar a wordmark exigiria as curvas da
-Plus Jakarta Sans, que vivem comprimidas dentro do `.woff2`, e uma fonte
-aproximada seria uma marca errada. As redes sociais desenham `og:title` e
-`og:description` como texto ao lado da imagem.
-
-Para uma capa desenhada com wordmark e headline, exporte 1200×630 e sobrescreva
-`public/og-cover.png`: nada no código precisa mudar.
-
-### Fontes
-
-`src/styles/fonts.css` declara as duas famílias apontando para `public/fonts`, e
-o `index.html` pré-carrega os dois arquivos. Isso substituiu
-`import '@fontsource-variable/inter'`, que trazia **onze** subconjuntos por
-família (cirílico, grego, vietnamita…) para um site em português e com nome de
-arquivo com hash — o que impedia o preload. Os pacotes npm continuam sendo a
-fonte: atualizar é `npm update` + `npm run fonts`.
-
-## As seções por dentro
-
-### Hero
-
-O Hero ocupa ~100vh e é montado por inteiro em JSX/CSS/SVG — a única imagem é a
-marca d'água ao fundo, a 7,5% de opacidade. O dashboard inclinado usa
-`perspective` + `rotateX/Y/Z` e escala por *container query*: a variável `--s`
-(em `hero.css`) funciona como unidade, então todo o mockup encolhe
-proporcionalmente de 320px ao desktop sem quebrar. Os números do painel são
-**decorativos** e estão marcados como tal em `HeroDashboard.jsx` — o painel
-inteiro é um `role="img"` com descrição, para nenhum leitor de tela ler
-"R$ 48.750,00" como se fosse dado da empresa.
-
-O painel **responde ao visitante**: a trilha lateral troca a tela inteira (cinco
-telas, cada uma com KPIs, gráfico e atividades próprios), o gráfico tem leitura
-por ponto (linha guia, bolinha e balão com o valor do mês apontado) e o palco se
-inclina alguns graus atrás do cursor. Nada disso é focável pelo teclado, de
-propósito: dentro de um `role="img"` os elementos não existem para o leitor de
-tela, e botão fora da árvore de acessibilidade não pode receber foco. Como os
-dados são fictícios, nenhuma informação fica inacessível — o porquê está escrito
-no cabeçalho de `HeroDashboard.jsx`.
-
-A curva do gráfico é **calculada** a partir dos valores (Catmull-Rom convertido
-em Bézier), não escrita à mão: trocar um número em `VIEWS` redesenha a linha.
-
-### Equipe
-
-Os cartões **não dividem áreas nem listam tecnologia** — nada de "fulano cuida do
-front" ou "sicrano usa React". A seção promete que o cliente fala direto com quem
-escreve o código, e separar front de back cria exatamente a pergunta que ela
-existe para eliminar; a stack já é apresentada, uma vez e com descrição, na seção
-Tecnologias. O que fica no cartão é quem é a pessoa, que ela acompanha o projeto
-inteiro e por onde falar com ela.
-
-O fundo da seção (`team.css`) é **textura, não desenho**: uma trama fina de
-pontos que se dissolve nas bordas, uma luz de 3,5% vinda de cima e um halo largo
-e quase transparente que deriva na direção do cursor, com quase um segundo de
-atraso. Sem animação, sem mesclagem, sem contraste alto — esta é a seção em que
-o visitante lê nomes e decide falar com alguém, e fundo que puxa o olho compete
-exatamente com isso. Tudo em gradiente CSS: nenhuma imagem, nenhum canvas.
-
-### Formulário de contato
-
-O formulário valida no cliente e monta uma mensagem formatada que abre no
-WhatsApp (`wa.me`) — sem backend. A microcópia ao lado do botão avisa isso
-**antes** do clique. Para enviar para um endpoint no futuro, troque o
-`window.open` no `onSubmit` de `src/components/sections/Contact.jsx` por um
-`fetch`; a montagem da mensagem já está pronta e separada.
+**Ícones da interface.** `primitives/Icon.jsx` reúne ícones de traço desenhados
+à mão e logos de marca com a geometria do Simple Icons. Sem `title`, o ícone é
+decorativo e sai da árvore de acessibilidade.
 
 ## Acessibilidade e movimento
 
-O repertório de animação é deliberadamente curto: **fade, slide, hover e scroll
-reveal**, mais a troca de tela do painel do Hero.
+- Cada `<section>` é uma região nomeada pelo próprio `<h2>`.
+- O menu marca a seção sendo lida com cor e traço, nunca só com cor, e com
+  `aria-current`.
+- Alvos de toque têm no mínimo 24 px. O foco aparece como um anel branco.
+- Toda animação respeita `prefers-reduced-motion`, num único bloco em
+  `index.css`.
+- Efeitos que seguem o cursor (brilho dos cards, halo da Equipe, inclinação da
+  estrela) escrevem custom properties sem re-render do React e ignoram dedo e
+  caneta.
 
-Três coisas acompanham o cursor — o brilho dos cards, a inclinação do painel do
-Hero e o halo do fundo da Equipe — e as três seguem a mesma regra: o evento de
-ponteiro escreve **duas custom properties** num elemento que já existe, e o CSS
-faz o resto. Nenhuma passa por estado do React, nenhuma re-renderiza nada, nenhuma
-dispara layout. Todas ignoram dedo e caneta (`pointerType !== 'mouse'`), porque em
-toque o efeito ficaria congelado no último ponto tocado.
+## Rolagem e desempenho
 
-- cada `<section>` é uma **região nomeada** pelo próprio `<h2>`
-  (`aria-labelledby`), então quem navega por regiões ouve "Serviços",
-  "Projetos", "Equipe" em vez de "seção, seção, seção"
-- o menu marca a seção que está sendo lida em **cor e traço** (nunca só cor) e
-  com `aria-current`
-- alvos de toque com no mínimo 24px, inclusive os pontinhos dos carrosséis
-- foco visível em anel branco, o traço mais claro da tela
-- toda animação respeita `prefers-reduced-motion: reduce`, num único bloco em
-  `src/styles/index.css`; com movimento reduzido o painel do Hero também para de
-  seguir o cursor. Abaixo de 640px os halos do fundo param de derivar, porque
-  redesenhar um borrão de 34rem é trabalho permanente de GPU num celular de
-  entrada
+- **Rolagem suave.** Com mouse ou trackpad, o Lenis (`src/lib/smoothScroll.js`)
+  interpola a rolagem: a roda deixa de andar em degraus. No toque, no teclado
+  e com movimento reduzido, a rolagem é a nativa. Âncoras e o "voltar ao
+  campo com erro" do formulário passam por `scrollToElement`, que usa o Lenis
+  quando ele está ligado; o desconto da barra continua sendo o
+  `scroll-margin-top`. Com o menu do celular aberto, o Lenis para.
+- **Animação fora da tela não roda.** `usePauseOffscreen` marca
+  `data-offscreen` nas seções longe da tela, e o CSS pausa tudo dentro delas.
+- **Fundo global parado.** Os três halos com `blur(150px)` não derivam mais.
+- **Sem `will-change` em massa.** O `[data-reveal]` não reserva mais uma
+  camada de compositor por bloco ainda não revelado.
+- **Sem órbitas na plataforma.** Os dois pontos de luz que corriam pelas
+  elipses do chão saíram (03/12/2026), e com eles os keyframes.
 
-## Ícones da interface
-
-`src/components/primitives/Icon.jsx` reúne dois conjuntos: ícones de traço
-desenhados à mão (`stroke`) e logos de marca preenchidos (`brand`), estes com a
-geometria oficial do Simple Icons embutida — evita carregar uma biblioteca de
-ícones inteira só pelos logos da seção de Tecnologias e das redes sociais. Sem `title`, um ícone
-é decorativo e sai da árvore de acessibilidade.
+Medido em 03/12/2026 (Chrome headless, 1440×900, 2×), antes → depois:
+recálculo de estilo com o Hero parado de ~295 → ~150 ms a cada 4 s; rolando a
+página com a roda, quadro médio de 50 → 20 ms e quadros acima de 25 ms de
+165 → 65 (com o Lenis o mesmo teste percorre menos página, então essa parte é
+aproximada).

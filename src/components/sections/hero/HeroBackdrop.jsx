@@ -23,7 +23,7 @@ export function HeroBackdrop() {
       <div className="hero-halo hero-halo--low" />
       <div className="hero-halo hero-halo--left" />
 
-      {/* Arcos que contornam o dashboard e convergem para a plataforma */}
+      {/* Arcos que contornam a estrela e convergem para a plataforma */}
       <svg className="hero-arcs" viewBox="0 0 600 640" fill="none" preserveAspectRatio="xMidYMid slice">
         <defs>
           {/* Os arcos eram gradientes de MATIZ (violeta → azul → ciano) que

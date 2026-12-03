@@ -1,18 +1,22 @@
-import { hero } from '../../../data/site'
-import { Icon } from '../../primitives/Icon'
-import { Logo } from '../../layout/Logo'
-import { HeroDashboard } from './HeroDashboard'
+import { useContent } from '../../../i18n/LocaleContext'
+import { HeroMark3D } from './HeroMark3D'
 
 /**
- * Palco do lado direito: dashboard inclinado em 3D, cards flutuantes,
- * plataforma holográfica e órbitas.
+ * Palco do lado direito: a marca da LZdev em 3D sobre a plataforma
+ * holográfica.
  *
  * A ordem de pintura é controlada por z-index em hero.css:
- * órbitas/plataforma (1) → painel (2) → cards flutuantes (3).
+ * plataforma (1) → estrela (2).
  *
- * O palco também é a área sensível ao ponteiro: é ele que escreve o desvio de
- * inclinação do painel (ver trackTilt abaixo). O painel em si tem interação
- * própria — trilha lateral e gráfico —, que mora em HeroDashboard.jsx.
+ * Os dois pontos de luz que corriam pelas elipses da plataforma (as
+ * "órbitas") saíram em 03/12/2026: achatados pela elipse, viravam dois riscos
+ * se mexendo no chão, sem relação com a estrela.
+ *
+ * Até 02/12/2026 o palco era um painel de dashboard inclinado, com três cards
+ * flutuantes (Performance, Código limpo, Segurança). Saíram os dois: o painel
+ * era um mockup como o de qualquer agência, cheio de texto miúdo, e os cards
+ * repetiam a seção Diferenciais. A estrela é a identidade da própria LZdev —
+ * o que alguém lembra depois de fechar a aba.
  */
 
 /** Anéis concêntricos da plataforma — desenhados em SVG para controle do traço. */
@@ -50,84 +54,16 @@ function Platform() {
   )
 }
 
-/**
- * O PALCO SEGUE O CURSOR.
- *
- * Enquanto o mouse anda sobre o palco, estas duas variáveis são somadas à
- * inclinação base do painel (ver .hero-panel-wrap em hero.css) — o mockup gira
- * alguns graus em direção ao ponteiro e volta sozinho quando ele sai. É o que
- * transforma uma ilustração 3D parada em algo que responde a quem chegou.
- *
- * Custo por evento: um `getBoundingClientRect` e duas custom properties. Nenhum
- * estado do React, nenhum re-render, nenhum recálculo de layout — só uma matriz
- * de transformação que o compositor já ia calcular de qualquer jeito.
- *
- * Amplitude curta de propósito (±5,5° na horizontal, ±3° na vertical): o painel
- * tem texto pequeno lá dentro, e girar demais o deixa ilegível justamente
- * quando o visitante está tentando olhar.
- *
- * `mouse` exclui dedo e caneta: em toque a inclinação ficaria travada no último
- * ponto tocado, o que não é resposta a nada.
- */
-const trackTilt = (event) => {
-  if (event.pointerType !== 'mouse') return
-
-  const rect = event.currentTarget.getBoundingClientRect()
-  const style = event.currentTarget.style
-  const x = (event.clientX - rect.left) / rect.width - 0.5
-  const y = (event.clientY - rect.top) / rect.height - 0.5
-
-  style.setProperty('--hero-pointer-x', `${(x * 11).toFixed(2)}deg`)
-  style.setProperty('--hero-pointer-y', `${(-y * 6).toFixed(2)}deg`)
-}
-
-/** Ponteiro fora do palco: as variáveis somem e o painel volta à pose base. */
-const releaseTilt = (event) => {
-  event.currentTarget.style.removeProperty('--hero-pointer-x')
-  event.currentTarget.style.removeProperty('--hero-pointer-y')
-}
-
 export function HeroStage() {
+  const { hero } = useContent()
+
   return (
     <div className="hero-stage-outer">
-      <div className="hero-stage" onPointerMove={trackTilt} onPointerLeave={releaseTilt}>
-        {/* Pontos de luz que percorrem as elipses da plataforma */}
-        <div className="hero-orbit hero-orbit--wide" aria-hidden="true">
-          <span className="hero-orbit-dot" />
-        </div>
-        <div className="hero-orbit hero-orbit--tight" aria-hidden="true">
-          <span className="hero-orbit-dot" />
-        </div>
-
+      <div className="hero-stage">
         <Platform />
 
-        {/* Marca projetada pela plataforma, atrás do painel */}
-        <Logo className="hero-watermark" showWordmark={false} size={132} />
-
-        <div className="hero-panel-wrap">
-          <div className="hero-panel-float">
-            {/* Fora do painel de propósito: lá dentro tudo encolhe pela unidade
-                --s e o selo chegaria a ~4px no celular. Aqui ele inclina e
-                flutua junto, mas mantém tamanho de leitura. `aria-hidden`
-                porque o rótulo do painel já diz "Exemplo ilustrativo". */}
-            <span className="hero-panel-label" aria-hidden="true">
-              {hero.panelLabel}
-            </span>
-            <HeroDashboard />
-          </div>
-        </div>
-
-        {hero.floatingCards.map((card) => (
-          <article className={`hero-card hero-card--${card.at}`} key={card.title}>
-            <span className="hero-card-icon" aria-hidden="true">
-              <Icon name={card.icon} size="52%" strokeWidth={1.8} />
-            </span>
-            <div>
-              <strong>{card.title}</strong>
-              <p>{card.text}</p>
-            </div>
-          </article>
-        ))}
+        {/* A estrela flutua sobre a plataforma, na frente das órbitas */}
+        <HeroMark3D hint={hero.dragHint} />
       </div>
     </div>
   )

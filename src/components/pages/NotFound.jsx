@@ -1,8 +1,13 @@
+import { useContent, useLocalePath } from '../../i18n/LocaleContext'
 import { Button } from '../primitives/Button'
 import { Logo } from '../layout/Logo'
 
 /** Tela usada quando uma hospedagem entrega o app para uma URL inexistente. */
 export function NotFound() {
+  const { ui } = useContent()
+  const to = useLocalePath()
+  const copy = ui.notFound
+
   return (
     <main className="relative grid min-h-svh place-items-center overflow-hidden bg-bg px-5 py-8 text-center">
       <div
@@ -11,7 +16,7 @@ export function NotFound() {
       />
 
       <div className="relative flex w-full max-w-xl flex-col items-center">
-        <a href="/" aria-label="LZdev — voltar ao início" className="rounded-lg">
+        <a href={to('/')} aria-label={copy.home} className="rounded-lg">
           <Logo compact />
         </a>
 
@@ -22,18 +27,18 @@ export function NotFound() {
           404
         </p>
         <h1 className="mt-3 text-[clamp(1.5rem,5.5vw,2.1rem)] leading-tight font-extrabold tracking-[-0.03em] text-ink">
-          Ops! Essa página não existe.
+          {copy.title}
         </h1>
         <p className="mt-4 max-w-md text-[0.98rem] leading-relaxed text-muted">
-          O endereço pode ter mudado ou estar incompleto. Você pode voltar à página inicial e continuar por lá.
+          {copy.text}
         </p>
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Button href="/" variant="primary" size="lg">
-            Voltar para a página inicial
+          <Button href={to('/')} variant="primary" size="lg">
+            {copy.back}
           </Button>
-          <Button href="/contato" variant="outline" size="lg">
-            Falar com a nossa equipe
+          <Button href={to('/contato')} variant="outline" size="lg">
+            {copy.contact}
           </Button>
         </div>
       </div>

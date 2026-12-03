@@ -12,12 +12,19 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
  */
 import './styles/index.css'
 import App from './App'
+import { splitLocale } from './i18n/locales'
+import { startSmoothScroll } from './lib/smoothScroll'
 
 const root = document.getElementById('root')
 
+/* O idioma sai do prefixo da URL — o MESMO critério que o prerender usou para
+   escrever este HTML (/en → inglês). Divergir aqui seria hidratar um texto
+   português por cima de uma página em inglês. */
+const { locale } = splitLocale(window.location.pathname)
+
 const app = (
   <StrictMode>
-    <App />
+    <App locale={locale} />
   </StrictMode>
 )
 
@@ -33,3 +40,7 @@ const app = (
  */
 if (root.firstChild) hydrateRoot(root, app)
 else createRoot(root).render(app)
+
+/* Rolagem suave da roda do mouse (src/lib/smoothScroll.js). Depois da
+   hidratação: não disputa o primeiro quadro com o React. */
+startSmoothScroll()

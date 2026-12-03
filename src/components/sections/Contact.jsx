@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { contact, contactSection, emailLink, primaryCta, socialsByPerson, whatsappLink } from '../../data/site'
+import { scrollToElement } from '../../lib/smoothScroll'
+import { contact, emailLink, socialsByPerson, whatsappLink } from '../../data/site'
+import { fill, useContent } from '../../i18n/LocaleContext'
 import { Button } from '../primitives/Button'
 import { brandColors, Icon } from '../primitives/Icon'
 import { Reveal } from '../primitives/Reveal'
@@ -22,7 +24,7 @@ const EMPTY = {
 }
 
 /** Máscara progressiva de telefone brasileiro: (99) 99999-9999 */
-function maskPhone(raw) {
+function maskBrazilianPhone(raw) {
   const digits = raw.replace(/\D/g, '').slice(0, 11)
   if (digits.length <= 2) return digits
   if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`
@@ -31,14 +33,27 @@ function maskPhone(raw) {
 }
 
 /**
+ * Telefone internacional (páginas em inglês e espanhol): nenhuma máscara cabe
+ * em todos os países, então o campo só filtra o que não é número, espaço,
+ * `+`, `-` ou parênteses.
+ */
+const cleanIntlPhone = (raw) => raw.replace(/[^\d+\-()\s]/g, '').slice(0, 24)
+
+/** A máscara de cada formato (ver `ui.contact.phoneFormat` em site.js). */
+const PHONE = {
+  br: { mask: maskBrazilianPhone, minDigits: 10 }, // DDD + número
+  intl: { mask: cleanIntlPhone, minDigits: 8 },
+}
+
+/**
  * Só o que é preciso para responder: como te chamar e por onde. `message` não
  * entra — campo opcional que reprova o envio seria opcional só no rótulo.
  */
-function validate(form) {
+function validate(form, copy) {
   const errors = {}
-  if (form.name.trim().length < 3) errors.name = 'Informe seu nome completo.'
-  if (!/^\S+@\S+\.\S{2,}$/.test(form.email.trim())) errors.email = 'Informe um e-mail válido.'
-  if (form.phone.replace(/\D/g, '').length < 10) errors.phone = 'Informe um telefone com DDD.'
+  if (form.name.trim().length < 3) errors.name = copy.errors.name
+  if (!/^\S+@\S+\.\S{2,}$/.test(form.email.trim())) errors.email = copy.errors.email
+  if (form.phone.replace(/\D/g, '').length < PHONE[copy.phoneFormat].minDigits) errors.phone = copy.errors.phone
   return errors
 }
 
@@ -48,6 +63,7 @@ const fieldClass = (invalid) =>
   }`
 
 function Field({ id, label, error, hint, required, className = '', children }) {
+  const { ui } = useContent()
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       <label htmlFor={id} className="text-[0.8rem] font-medium text-ink">
@@ -57,7 +73,7 @@ function Field({ id, label, error, hint, required, className = '', children }) {
             *
           </span>
         ) : (
-          <span className="ml-1.5 text-[0.7rem] font-normal text-faint">(opcional)</span>
+          <span className="ml-1.5 text-[0.7rem] font-normal text-faint">{ui.contact.optional}</span>
         )}
       </label>
       {children}
@@ -140,6 +156,7 @@ function ChannelButton({ icon, label, value, href, external, tone }) {
  * nada de medir conteúdo em JS.
  */
 function EmailChannel() {
+  const { contactSection } = useContent()
   const copy = contactSection.direct.email
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -236,12 +253,14 @@ function EmailChannel() {
 }
 
 export function Contact() {
+  const { contactSection, primaryCta, ui } = useContent()
+  const copy = ui.contact
   const [form, setForm] = useState(EMPTY)
   const [errors, setErrors] = useState({})
   const [sent, setSent] = useState(false)
 
   const update = (key) => (event) => {
-    const value = key === 'phone' ? maskPhone(event.target.value) : event.target.value
+    const value = key === 'phone' ? PHONE[copy.phoneFormat].mask(event.target.value) : event.target.value
     setForm((prev) => ({ ...prev, [key]: value }))
     // Limpa o erro do campo assim que o visitante começa a corrigi-lo
     setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev))
@@ -249,27 +268,30 @@ export function Contact() {
 
   const onSubmit = (event) => {
     event.preventDefault()
-    const found = validate(form)
+    const found = validate(form, copy)
     setErrors(found)
 
     if (Object.keys(found).length) {
       const first = document.getElementById(Object.keys(found)[0])
-      first?.focus()
-      first?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      if (first) {
+        // o foco não rola sozinho: quem rola é a rolagem suave, até o centro
+        first.focus({ preventScroll: true })
+        scrollToElement(first, { block: 'center' })
+      }
       return
     }
 
     // Campos vazios não viram linha: a descrição é opcional, e um "*Descrição:*"
     // seguido de nada só faria a mensagem parecer truncada do outro lado.
     const message = [
-      '*Nova solicitação de projeto — site LZdev*',
+      copy.message.title,
       '',
-      `*Nome:* ${form.name}`,
-      form.company ? `*Empresa:* ${form.company}` : null,
-      `*Telefone:* ${form.phone}`,
-      `*E-mail:* ${form.email}`,
+      `*${copy.message.name}:* ${form.name}`,
+      form.company ? `*${copy.message.company}:* ${form.company}` : null,
+      `*${copy.message.phone}:* ${form.phone}`,
+      `*${copy.message.email}:* ${form.email}`,
       form.message.trim() ? '' : null,
-      form.message.trim() ? '*Descrição:*' : null,
+      form.message.trim() ? `*${copy.message.description}:*` : null,
       form.message.trim() || null,
     ]
       .filter((line) => line !== null)
@@ -291,9 +313,13 @@ export function Contact() {
         subtitle={contactSection.subtitle}
       />
 
-      <div className="mt-9 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+      {/* As duas colunas com a MESMA altura: o grid estica as duas até a mais
+          alta (sem `items-start`), e cada cartão ocupa a coluna inteira. No
+          cartão da direita, a linha de privacidade desce para o pé, alinhando
+          com o fim do formulário. */}
+      <div className="mt-9 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         {/* Formulário */}
-        <Reveal variant="left">
+        <Reveal variant="left" className="h-full">
           {/* `noValidate` desliga a validação do navegador porque a nossa é mais
               específica (telefone com DDD, e-mail com domínio) e escreve em
               português; `required` continua nos campos para o leitor de tela
@@ -303,23 +329,23 @@ export function Contact() {
           <form
             onSubmit={onSubmit}
             noValidate
-            aria-label="Solicitação de orçamento"
+            aria-label={copy.form}
             aria-describedby="form-nota"
-            className="rounded-[var(--radius-xl2)] border border-white/8 bg-surface/45 p-5 sm:p-6 border-gradient"
+            className="flex h-full flex-col rounded-[var(--radius-xl2)] border border-white/8 bg-surface/45 p-5 sm:p-6 border-gradient"
           >
             {/* Duas colunas: os quatro campos de contato em pares e a descrição
                 atravessando a largura. Eram seis colunas quando havia três
                 selects para encaixar numa linha só — sem eles, a grade de 2
                 resolve com metade das classes. */}
             <div className="grid gap-3.5 sm:grid-cols-2">
-              <Field id="name" label="Nome" error={errors.name} required>
+              <Field id="name" label={copy.fields.name.label} error={errors.name} required>
                 <input
                   id="name"
                   name="name"
                   type="text"
                   autoComplete="name"
                   required
-                  placeholder="Seu nome completo"
+                  placeholder={copy.fields.name.placeholder}
                   value={form.name}
                   onChange={update('name')}
                   aria-invalid={Boolean(errors.name)}
@@ -328,20 +354,20 @@ export function Contact() {
                 />
               </Field>
 
-              <Field id="company" label="Empresa">
+              <Field id="company" label={copy.fields.company.label}>
                 <input
                   id="company"
                   name="company"
                   type="text"
                   autoComplete="organization"
-                  placeholder="Nome da sua empresa"
+                  placeholder={copy.fields.company.placeholder}
                   value={form.company}
                   onChange={update('company')}
                   className={fieldClass(false)}
                 />
               </Field>
 
-              <Field id="phone" label="Telefone" error={errors.phone} required>
+              <Field id="phone" label={copy.fields.phone.label} error={errors.phone} required>
                 <input
                   id="phone"
                   name="phone"
@@ -349,7 +375,7 @@ export function Contact() {
                   inputMode="tel"
                   autoComplete="tel"
                   required
-                  placeholder="(00) 00000-0000"
+                  placeholder={copy.fields.phone.placeholder}
                   value={form.phone}
                   onChange={update('phone')}
                   aria-invalid={Boolean(errors.phone)}
@@ -358,7 +384,7 @@ export function Contact() {
                 />
               </Field>
 
-              <Field id="email" label="E-mail" error={errors.email} required>
+              <Field id="email" label={copy.fields.email.label} error={errors.email} required>
                 <input
                   id="email"
                   name="email"
@@ -366,7 +392,7 @@ export function Contact() {
                   inputMode="email"
                   autoComplete="email"
                   required
-                  placeholder="voce@empresa.com.br"
+                  placeholder={copy.fields.email.placeholder}
                   value={form.email}
                   onChange={update('email')}
                   aria-invalid={Boolean(errors.email)}
@@ -377,15 +403,15 @@ export function Contact() {
 
               <Field
                 id="message"
-                label="Descrição do projeto"
-                hint="Quanto mais contexto, mais preciso o diagnóstico — mas dá para conversar sem isso."
+                label={copy.fields.message.label}
+                hint={copy.fields.message.hint}
                 className="sm:col-span-2"
               >
                 <textarea
                   id="message"
                   name="message"
                   rows={3}
-                  placeholder="Ex.: hoje controlamos os pedidos em planilha e perdemos informação toda semana. Precisamos de um sistema onde a equipe registre tudo em um só lugar."
+                  placeholder={copy.fields.message.placeholder}
                   value={form.message}
                   onChange={update('message')}
                   aria-describedby="message-hint"
@@ -396,7 +422,10 @@ export function Contact() {
 
             {/* Garantias em linha (e não empilhadas): três itens curtos cabem numa
                 faixa só ao lado do botão e economizam duas linhas de altura. */}
-            <div className="mt-5 flex flex-col gap-3 border-t border-white/8 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            {/* Se a coluna da direita for a mais alta (o e-mail aberto, por
+                exemplo), a folga entra aqui e o botão desce junto com o pé dela. */}
+            <div className="min-h-5 flex-1" aria-hidden="true" />
+            <div className="flex flex-col gap-3 border-t border-white/8 pt-4 sm:flex-row sm:items-center sm:justify-between">
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[0.7rem] text-muted">
                 {contactSection.reassurance.map((item) => (
                   <li key={item} className="flex items-center gap-1.5">
@@ -434,8 +463,8 @@ export function Contact() {
         {/* Canais diretos — um cartão só. Eram dois empilhados (canais + horários),
             com duas molduras e dois paddings de 28px; fundidos, a coluna encurta
             perto de 100px e continua acompanhando a rolagem do formulário. */}
-        <Reveal variant="right" delay={120} className="lg:sticky lg:top-28">
-          <div className="rounded-[var(--radius-xl2)] border border-white/8 bg-surface/45 p-5 sm:p-6">
+        <Reveal variant="right" delay={120} className="h-full">
+          <div className="flex h-full flex-col rounded-[var(--radius-xl2)] border border-white/8 bg-surface/45 p-5 sm:p-6 border-gradient">
             <h3 className="text-base font-bold text-ink">{contactSection.direct.title}</h3>
             <p className="mt-1.5 text-[0.82rem] leading-relaxed text-muted">
               {contactSection.direct.text}
@@ -452,7 +481,7 @@ export function Contact() {
                   label={`WhatsApp · ${channel.person}`}
                   value={channel.display}
                   href={whatsappLink(
-                    `Olá, ${channel.person}! Vim pelo site da LZdev e gostaria de conversar sobre um projeto.`,
+                    fill(copy.whatsappGreeting, { person: channel.person }),
                     channel.number
                   )}
                   external
@@ -507,10 +536,13 @@ export function Contact() {
                 "segunda a sexta, 08h às 18h" ao lado de dois WhatsApp pessoais
                 cria uma expectativa que o time não controla. Sobrou a linha que
                 é sempre verdadeira — o que acontece com o dado de quem escreve. */}
-            <p className="mt-5 flex items-start gap-2.5 border-t border-white/8 pt-4 text-[0.8rem]">
+            {/* Folga elástica: empurra a linha de privacidade para o pé do
+                cartão, que tem a altura do formulário. */}
+            <div className="min-h-5 flex-1" aria-hidden="true" />
+            <p className="flex items-start gap-2.5 border-t border-white/8 pt-4 text-[0.8rem]">
               <Icon name="shield" size={15} className="mt-0.5 shrink-0 text-success" />
               <span className="text-muted">
-                Suas informações são usadas apenas para responder ao seu contato.
+                {copy.privacy}
               </span>
             </p>
           </div>

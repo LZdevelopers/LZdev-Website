@@ -1,4 +1,4 @@
-import { projects } from '../../data/site'
+import { fill, useContent } from '../../i18n/LocaleContext'
 import optimized from '../../data/images.json'
 import { Button } from '../primitives/Button'
 import { Carousel } from '../primitives/Carousel'
@@ -35,6 +35,7 @@ const SHOT_SIZES = '(min-width: 1024px) 560px, (min-width: 640px) calc(100vw - 1
  * <img>, exatamente como antes.
  */
 function ProjectShot({ image, shot, name }) {
+  const { ui } = useContent()
   const variants = image ? optimized[image] : null
 
   return (
@@ -50,7 +51,7 @@ function ProjectShot({ image, shot, name }) {
           ) : null}
           <img
             src={image}
-            alt={`Interface do projeto ${name}`}
+            alt={fill(ui.projects.shotAlt, { name })}
             /* Dimensão real do arquivo, vinda de `shot` no data/site.js: reserva o
                espaço antes da imagem chegar — sem isso o card salta quando ela
                carrega. A moldura tem proporção própria e recorta por cima. */
@@ -72,7 +73,7 @@ function ProjectShot({ image, shot, name }) {
               <Icon name="globe" size={22} />
             </span>
             <p className="mt-3 font-display text-sm font-bold text-muted">{name}</p>
-            <p className="mt-1 text-xs text-faint">Captura em breve</p>
+            <p className="mt-1 text-xs text-faint">{ui.projects.shotSoon}</p>
           </div>
         </div>
       )}
@@ -81,6 +82,7 @@ function ProjectShot({ image, shot, name }) {
 }
 
 function ProjectSlide({ project }) {
+  const { projects, ui } = useContent()
   /* Sem URL não existe botão. Os quatro cards apontavam para `href="#"`, que
      recarrega a âncora vazia e joga o visitante de volta ao topo da página —
      ou seja, um botão que promete abrir o projeto e não abre. Enquanto o
@@ -101,7 +103,7 @@ function ProjectSlide({ project }) {
 
         <div className="mt-6">
           <p className="text-[0.7rem] font-semibold tracking-[0.16em] text-faint uppercase">
-            Tecnologias
+            {ui.projects.stack}
           </p>
           {/* Chips na cor de cada tecnologia — mesma leitura da seção de
               ferramentas, então a stack do projeto é reconhecida de relance. */}
@@ -140,7 +142,7 @@ function ProjectSlide({ project }) {
               {/* O rótulo avisa que abre fora: o ícone diagonal diz isso para
                   quem vê, e o texto diz para quem ouve. */}
               {projects.cta}
-              <span className="sr-only"> (abre em nova aba)</span>
+              <span className="sr-only"> {ui.newTab}</span>
             </Button>
           ) : (
             <p className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[0.78rem] font-medium text-faint">
@@ -155,6 +157,8 @@ function ProjectSlide({ project }) {
 }
 
 export function Projects() {
+  const { projects, ui } = useContent()
+
   return (
     <Section id="projetos">
       <SectionHeader title={projects.title} subtitle={projects.subtitle} />
@@ -162,7 +166,7 @@ export function Projects() {
       <Reveal variant="scale" className="mt-12 block">
         <Carousel
           items={projects.items}
-          label="Projetos em destaque"
+          label={ui.projects.carousel}
           slideKey={(project) => project.name}
           hint={projects.hint}
           renderSlide={(project) => <ProjectSlide project={project} />}

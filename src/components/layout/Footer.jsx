@@ -1,4 +1,4 @@
-import { footer } from '../../data/site'
+import { useContent, useLocalePath } from '../../i18n/LocaleContext'
 import { Logo } from './Logo'
 
 /**
@@ -16,7 +16,6 @@ const YEAR = new Date().getFullYear()
  * navbar já leva a todas: aqui basta o atalho. Fundir as colunas apaga dois
  * títulos de seção e duas listas verticais, o que é quase metade da altura.
  */
-const LINKS = footer.columns.flatMap((column) => column.links)
 
 /**
  * Rodapé em duas faixas: marca + atalhos, e a linha legal.
@@ -25,6 +24,10 @@ const LINKS = footer.columns.flatMap((column) => column.links)
  * inteira para isso. É o fim da página, não mais uma seção de conteúdo.
  */
 export function Footer() {
+  const { footer, ui } = useContent()
+  const to = useLocalePath()
+  const links = footer.columns.flatMap((column) => column.links)
+
   return (
     <footer className="relative border-t border-white/8 bg-bg-soft/60">
       <div className="container-page py-9 sm:py-10">
@@ -34,19 +37,19 @@ export function Footer() {
             <p className="mt-3.5 text-[0.82rem] leading-relaxed text-muted">{footer.tagline}</p>
           </div>
 
-          <nav aria-label="Links do rodapé">
+          <nav aria-label={ui.footer.label}>
             {/* Grade em vez de linha fluida: com 8 atalhos, o `flex-wrap` deixava
                 o último item órfão numa terceira linha. Em 2 colunas (mobile) e
                 4 (a partir de sm) as duas fileiras fecham alinhadas, e a ordem
                 por linha preserva os grupos originais de `footer.columns`. */}
             <ul className="grid grid-cols-2 gap-x-8 gap-y-2.5 sm:grid-cols-4">
-              {LINKS.map((link) => (
+              {links.map((link) => (
                 <li key={link.label}>
                   {/* `inline-block py-1` dá ao atalho 24px de altura de alvo,
                       o mínimo da WCAG 2.2 para link que não está no meio de uma
                       frase. O padding é transparente: nada muda na tela. */}
                   <a
-                    href={link.href}
+                    href={to(link.href)}
                     className="inline-block py-1 text-[0.82rem] text-muted transition-colors duration-300 hover:text-ink"
                   >
                     {link.label}
@@ -59,12 +62,12 @@ export function Footer() {
 
         <div className="mt-7 border-t border-white/8 pt-5">
           <p className="text-xs leading-relaxed text-faint" suppressHydrationWarning>
-            © {YEAR} LZdev. Todos os direitos reservados.
+            © {YEAR} LZdev. {footer.rights}
             <span className="mx-2 hidden text-white/15 sm:inline" aria-hidden="true">
               ·
             </span>
             <span className="block sm:inline">
-              Desenvolvido pela própria LZdev — como todo projeto que entregamos.
+              {footer.madeBy}
             </span>
           </p>
         </div>

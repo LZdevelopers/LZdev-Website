@@ -1,12 +1,12 @@
 import { Fragment } from 'react'
-import { hero, primaryCta } from '../../data/site'
+import { useContent, useLocalePath } from '../../i18n/LocaleContext'
 import { Button } from '../primitives/Button'
 import { Reveal } from '../primitives/Reveal'
 import { HeroBackdrop } from './hero/HeroBackdrop'
 import { HeroStage } from './hero/HeroStage'
 
 /**
- * Hero de abertura: ~100vh, texto à esquerda e dashboard 3D à direita.
+ * Hero de abertura: ~100vh, texto à esquerda e a marca da LZdev em 3D à direita.
  * A composição visual (fundo, palco, plataforma) vive em ./hero/*, e todo o
  * estilo em src/styles/hero.css — nenhuma classe escapa da seção.
  */
@@ -35,6 +35,9 @@ function Tokens({ tokens, accentClass }) {
 }
 
 export function Hero() {
+  const { hero, primaryCta } = useContent()
+  const to = useLocalePath()
+
   return (
     /* aria-labelledby aponta para o H1: é o que dá NOME à região de abertura.
        O Hero não usa o primitivo <Section> (ele tem composição própria), então a
@@ -47,7 +50,14 @@ export function Hero() {
           {/* — coluna de texto — */}
           <div className="hero-copy">
             <Reveal delay={90}>
-              <h1 id="inicio-titulo" className="hero-title">
+              {/* `titleFit`: a linha mais longa muda de comprimento com o idioma,
+                  e a fonte escala pela coluna para nenhuma linha quebrar em
+                  duas (ver .hero-title em hero.css). */}
+              <h1
+                id="inicio-titulo"
+                className="hero-title"
+                style={hero.titleFit ? { '--hero-title-fit': hero.titleFit } : undefined}
+              >
                 {hero.title.map((line, i) => (
                   <span className="hero-title-line" key={i}>
                     <Tokens tokens={line} accentClass="hero-title-accent" />
@@ -76,10 +86,10 @@ export function Hero() {
                     que este seja lido como "o" caminho. O secundário fica em
                     contorno, no mesmo tamanho — quem não está pronto para pedir
                     orçamento tem para onde ir sem competir pelo olho. */}
-                <Button href="/contato" size="xl" variant="gradient" icon="arrowUpRight" iconBadge>
+                <Button href={to('/contato')} size="xl" variant="gradient" icon="arrowUpRight" iconBadge>
                   {primaryCta}
                 </Button>
-                <Button href="/projetos" size="xl" variant="outline" icon="arrowDown">
+                <Button href={to('/projetos')} size="xl" variant="outline" icon="arrowDown">
                   {hero.secondaryCta}
                 </Button>
               </div>

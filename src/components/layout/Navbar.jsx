@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { navLinks, primaryCta } from '../../data/site'
+import { navLinks as baseLinks } from '../../data/site'
+import { useContent, useLocalePath } from '../../i18n/LocaleContext'
 import { afterTwoFrames, scrollToAnchor } from '../../lib/anchors'
 import { useActiveSection } from '../../hooks/useActiveSection'
 import { useHeaderHeight } from '../../hooks/useHeaderHeight'
 import { useScrolled } from '../../hooks/useScrolled'
 import { Button } from '../primitives/Button'
 import { Icon } from '../primitives/Icon'
+import { LanguageSwitcher } from './LanguageSwitcher'
 import { Logo } from './Logo'
 
 /**
@@ -21,9 +23,13 @@ import { Logo } from './Logo'
  * fica aceso —, porque cor sozinha não serve para quem não a distingue. Para o
  * leitor de tela é `aria-current`.
  */
-const NAV_IDS = navLinks.map((link) => link.href.slice(1))
+/* Os ids das seções são os mesmos nos três idiomas: sai da lista portuguesa,
+   cujos `href` não têm prefixo ('/servicos' → 'servicos'). */
+const NAV_IDS = baseLinks.map((link) => link.href.slice(1))
 
 export function Navbar() {
+  const { navLinks, primaryCta, ui } = useContent()
+  const to = useLocalePath()
   /**
    * A altura medida é a da FAIXA (o <nav>), não a do <header> inteiro.
    * O painel do celular é filho do header: com ele aberto, o header mede a
@@ -100,7 +106,7 @@ export function Navbar() {
   const onDrawerLink = (href) => (event) => {
     event.preventDefault()
     setOpen(false)
-    afterTwoFrames(() => scrollToAnchor(href))
+    afterTwoFrames(() => scrollToAnchor(to(href)))
   }
 
   return (
@@ -116,9 +122,9 @@ export function Navbar() {
       <nav
         ref={navRef}
         className="container-page grid h-18 grid-cols-[auto_1fr_auto] items-center gap-6"
-        aria-label="Navegação principal"
+        aria-label={ui.nav.label}
       >
-        <a href="/" className="rounded-lg" aria-label="LZdev — voltar ao início da página">
+        <a href={to('/')} className="rounded-lg" aria-label={ui.nav.home}>
           <Logo compact />
         </a>
 
@@ -129,7 +135,7 @@ export function Navbar() {
             return (
               <li key={link.href}>
                 <a
-                  href={link.href}
+                  href={to(link.href)}
                   aria-current={current ? 'true' : undefined}
                   className={`relative rounded-lg px-3.5 py-2 text-sm font-medium transition-colors duration-300 after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-px after:origin-left after:bg-gradient-to-r after:from-cat-1 after:to-cat-2 after:transition-transform after:duration-300 hover:text-ink hover:after:scale-x-100 ${
                     current ? 'text-ink after:scale-x-100' : 'text-muted after:scale-x-0'
@@ -146,10 +152,14 @@ export function Navbar() {
           {/* O wrapper é que esconde: `hidden` na própria Button perderia para o
               `inline-flex` das classes base dela na ordem final do CSS. */}
           <div className="hidden sm:block">
-            <Button href="/contato" size="md" variant="glass" pill icon="send" iconPosition="left">
+            <Button href={to('/contato')} size="md" variant="glass" pill icon="send" iconPosition="left">
               {primaryCta}
             </Button>
           </div>
+
+          {/* À direita do CTA e visível em toda largura: no celular, onde o CTA
+              vai para dentro do menu, o idioma continua a um toque. */}
+          <LanguageSwitcher />
 
           <button
             ref={triggerRef}
@@ -158,7 +168,7 @@ export function Navbar() {
             className="lg:hidden grid size-11 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-ink transition-colors hover:border-brand/40"
             aria-expanded={open}
             aria-controls="menu-mobile"
-            aria-label={open ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
+            aria-label={open ? ui.nav.close : ui.nav.open}
           >
             <Icon name={open ? 'close' : 'menu'} size={20} />
           </button>
@@ -179,7 +189,7 @@ export function Navbar() {
             return (
               <li key={link.href}>
                 <a
-                  href={link.href}
+                  href={to(link.href)}
                   aria-current={current ? 'true' : undefined}
                   onClick={onDrawerLink(link.href)}
                   className={`block rounded-xl px-4 py-3.5 text-base font-medium transition-colors hover:bg-white/[0.05] hover:text-ink ${
@@ -192,7 +202,7 @@ export function Navbar() {
             )
           })}
           <li className="mt-3">
-            <Button href="/contato" size="lg" className="w-full" icon="arrowRight" onClick={onDrawerLink('/contato')}>
+            <Button href={to('/contato')} size="lg" className="w-full" icon="arrowRight" onClick={onDrawerLink('/contato')}>
               {primaryCta}
             </Button>
           </li>

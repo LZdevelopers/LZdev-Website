@@ -1,5 +1,6 @@
 /**
- * Gera versões WebP, em três larguras, das capturas dos projetos.
+ * Gera versões WebP, em várias larguras, das capturas dos projetos e das
+ * fotos da equipe.
  *
  *   node scripts/optimize-images.mjs      (ou: npm run images)
  *
@@ -16,31 +17,39 @@
  * navegadores na máquina (ou apontar `CHROME_PATH` para ele).
  *
  * Saídas:
- *   · public/projetos/<nome>-<largura>.webp
- *   · src/data/images.json  → o mapa PNG → variantes que o card dos projetos lê
+ *   · public/projetos/<nome>-<largura>.webp   (de `projects.items[].image`, PNG)
+ *   · public/equipe/<nome>-<largura>.webp     (de `team.members[].photo`, JPEG)
+ *   · src/data/images.json  → o mapa original → variantes que os cards leem
  *
- * O PNG original continua publicado: é o `src` de reserva do <picture> para o
+ * O original continua publicado: é o `src` de reserva do <picture> para o
  * navegador que não entende WebP. Imagem sem entrada no images.json (uma
- * captura nova, antes de alguém rodar este script) aparece normalmente em PNG —
- * nada quebra, só fica mais pesado. Reexecute sempre que uma captura mudar.
+ * captura ou foto nova, antes de alguém rodar este script) aparece normalmente
+ * no formato original — nada quebra, só fica mais pesado. Reexecute sempre que
+ * uma imagem mudar.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { projects } from '../src/data/site.js'
+import { projects, team } from '../src/data/site.js'
 import { publicDir, repoRoot } from './lib/mark.mjs'
 
 /**
- * Larguras geradas. Cobrem a moldura do card nas três situações que importam:
- * celular comum (≈320px × 2), celular de tela densa e tablet (≈320px × 3), e o
- * desktop (≈560px × 2). Nenhuma passa da largura do original — ampliar só
- * aumentaria o arquivo.
+ * O que é convertido e em que larguras. Nenhuma variante passa da largura do
+ * original — ampliar só aumentaria o arquivo.
+ *
+ *   · Capturas: a moldura do card de projeto no celular comum (≈320px × 2), no
+ *     celular denso e no tablet (≈320px × 3) e no desktop (≈560px × 2).
+ *   · Retratos: a coluna da foto no desktop (224px × 2 ≈ 480) e a faixa larga
+ *     do topo do card no celular (≈320–400px × 2–3, até ~1000).
  */
-const WIDTHS = [640, 960, 1280]
+const SOURCES = [
+  ...projects.items.filter((p) => p.image?.endsWith('.png')).map((p) => ({ file: p.image, widths: [640, 960, 1280] })),
+  ...team.members.filter((m) => /\.jpe?g$/.test(m.photo ?? '')).map((m) => ({ file: m.photo, widths: [480, 800, 1024] })),
+]
 
-/** Qualidade do WebP: acima disso o arquivo cresce sem ganho visível em captura de tela. */
+/** Qualidade do WebP: acima disso o arquivo cresce sem ganho visível. */
 const QUALITY = 0.82
 
 const CANDIDATES = [
@@ -63,19 +72,17 @@ if (!browser) {
   process.exit(1)
 }
 
-/** Largura real do PNG, lida direto do cabeçalho IHDR (bytes 16–19). */
-const pngWidth = (buf) => buf.readUInt32BE(16)
-
 /**
  * Página que codifica UM arquivo. O resultado volta pelo próprio DOM: o Chrome
  * imprime o documento no fim (`--dump-dom`), e o <pre> leva as variantes como
- * `largura:dataURL`, separadas por espaço (data URL não contém espaço).
+ * `largura:dataURL`, separadas por espaço (data URL não contém espaço). As
+ * larguras maiores que o original são puladas ali mesmo, com o tamanho real.
  */
-const page = (png, widths) => `<!doctype html><meta charset="utf-8"><body><pre id="out"></pre><script>
+const page = (bytes, mime, widths) => `<!doctype html><meta charset="utf-8"><body><pre id="out"></pre><script>
 const img = new Image()
 img.onload = () => {
   const out = []
-  for (const w of ${JSON.stringify(widths)}) {
+  for (const w of ${JSON.stringify(widths)}.filter((w) => w <= img.naturalWidth)) {
     const h = Math.round((img.naturalHeight * w) / img.naturalWidth)
     const canvas = document.createElement('canvas')
     canvas.width = w
@@ -87,7 +94,7 @@ img.onload = () => {
   }
   document.getElementById('out').textContent = out.join(' ')
 }
-img.src = 'data:image/png;base64,${png.toString('base64')}'
+img.src = 'data:${mime};base64,${bytes.toString('base64')}'
 </script>`
 
 const work = mkdtempSync(join(tmpdir(), 'lzdev-images-'))
@@ -96,16 +103,12 @@ let before = 0
 let after = 0
 
 try {
-  for (const project of projects.items) {
-    if (!project.image?.endsWith('.png')) continue
-
-    const source = join(publicDir, project.image)
-    const png = readFileSync(source)
-    const widths = WIDTHS.filter((w) => w <= pngWidth(png))
-    if (!widths.length) continue
+  for (const { file: image, widths } of SOURCES) {
+    const bytes = readFileSync(join(publicDir, image))
+    const mime = image.endsWith('.png') ? 'image/png' : 'image/jpeg'
 
     const html = join(work, 'page.html')
-    writeFileSync(html, page(png, widths), 'utf8')
+    writeFileSync(html, page(bytes, mime, widths), 'utf8')
 
     const dom = execFileSync(
       browser,
@@ -123,7 +126,7 @@ try {
     )
 
     const encoded = dom.match(/<pre id="out">([^<]*)<\/pre>/)?.[1].trim()
-    if (!encoded) throw new Error(`o navegador não devolveu nenhuma variante para ${project.image}`)
+    if (!encoded) throw new Error(`o navegador não devolveu nenhuma variante para ${image}`)
 
     const variants = []
     for (const part of encoded.split(' ')) {
@@ -131,18 +134,18 @@ try {
       const width = Number(part.slice(0, at))
       const data = part.slice(at + 1)
       if (!data.startsWith('data:image/webp;base64,')) {
-        throw new Error(`o navegador não codificou WebP para ${project.image} (${width}px)`)
+        throw new Error(`o navegador não codificou WebP para ${image} (${width}px)`)
       }
       const webp = Buffer.from(data.split(',')[1], 'base64')
-      const file = project.image.replace(/\.png$/, `-${width}.webp`)
+      const file = image.replace(/\.(png|jpe?g)$/, `-${width}.webp`)
       writeFileSync(join(publicDir, file), webp)
       variants.push({ src: file, width })
       after += webp.length
       console.log(`${file.padEnd(44)} ${(webp.length / 1024).toFixed(0).padStart(4)} kB`)
     }
 
-    before += png.length
-    manifest[project.image] = variants
+    before += bytes.length
+    manifest[image] = variants
   }
 } finally {
   rmSync(work, { recursive: true, force: true })
@@ -151,6 +154,6 @@ try {
 writeFileSync(join(repoRoot, 'src', 'data', 'images.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
 
 console.log(
-  `\nimages · ${Object.keys(manifest).length} capturas · PNG ${(before / 1024).toFixed(0)} kB → todas as variantes WebP somadas ${(after / 1024).toFixed(0)} kB`
+  `\nimages · ${Object.keys(manifest).length} imagens · originais ${(before / 1024).toFixed(0)} kB → todas as variantes WebP somadas ${(after / 1024).toFixed(0)} kB`
 )
 console.log('  src/data/images.json atualizado')

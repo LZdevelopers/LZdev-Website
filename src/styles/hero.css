@@ -6,19 +6,15 @@
    Todas as medidas saem das variáveis --hero-* declaradas em `.hero`, que
    por sua vez reaproveitam os tokens globais do @theme (index.css).
 
-   O painel do dashboard escala por container query: `--s` funciona como
-   "unidade" (um length), então `calc(14 * var(--s))` vale 14px na largura de
-   projeto e encolhe proporcionalmente em telas menores. Isso mantém o mockup
-   íntegro em qualquer largura sem uma media query por elemento.
+   O palco é quadrado e a estrela 3D (HeroMark3D.jsx) se desenha pela caixa
+   que recebe: nenhuma medida dela mora aqui, só o tamanho do palco.
    ========================================================================== */
 
 .hero {
   /* — superfícies e traços — */
   --hero-bg: #000000;
-  --hero-surface: rgb(8 8 8 / 0.72); /* vidro dos cards flutuantes */
-  --hero-surface-2: rgb(255 255 255 / 0.03); /* cards internos do dashboard */
-  --hero-border: rgb(255 255 255 / 0.08);
-  --hero-border-strong: rgb(255 255 255 / 0.16);
+  --hero-surface: rgb(8 8 8 / 0.72); /* vidro do convite "arraste para girar" */
+  --hero-border: rgb(255 255 255 / 0.1);
 
   /* — texto — */
   --hero-text: var(--color-ink);
@@ -30,28 +26,13 @@
      pode ser mais claro que o resto. */
   --hero-title-text: #d6d6d6;
 
-  /* — luz da marca: um branco só, dosado pelo alfa — */
-  --hero-key: var(--color-ink); /* branco pleno: destaque, ativo, ícones */
-
-  /* — luz, raio e ritmo — */
-  /* alfa muito abaixo do violeta que substituiu: branco a 0.78 apagaria o
-     painel inteiro num borrão claro */
-  --hero-glow: 0 0 140px -30px rgb(255 255 255 / 0.22);
-  --hero-shadow: 0 48px 110px -40px rgb(0 0 0 / 0.95);
-  --hero-radius: 1.05rem;
-  --hero-radius-sm: 0.7rem;
+  /* — ritmo — */
   --hero-container-width: 80rem;
   --hero-ease: var(--ease-out-soft);
 
-  /* — inclinação 3D do painel (reduzida nos breakpoints menores) — */
-  --hero-perspective: 1750px;
-  --hero-tilt-x: 5deg;
-  --hero-tilt-y: -14deg;
-  --hero-tilt-z: 3.6deg;
-
   position: relative;
   isolation: isolate;
-  overflow: hidden; /* o painel sangra à direita: nunca gerar scroll horizontal */
+  overflow: hidden; /* halos e órbitas sangram para fora: nunca gerar scroll horizontal */
   display: flex;
   flex-direction: column;
   min-height: 100vh; /* fallback para navegadores sem unidades dinâmicas */
@@ -84,7 +65,7 @@
     linear-gradient(180deg, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.9));
 }
 
-/* Halo principal, atrás do dashboard */
+/* Halo principal, atrás da estrela */
 .hero-halo {
   position: absolute;
   border-radius: 50%;
@@ -114,9 +95,9 @@
   background: radial-gradient(circle, rgb(255 255 255 / 0.05), transparent 70%);
 }
 
-/* Arcos orbitais decorativos que contornam o dashboard.
+/* Arcos orbitais decorativos que contornam a estrela.
    A caixa fica confinada à metade direita da seção: assim os traços contornam
-   o painel e convergem para a plataforma sem cruzar a coluna de texto. */
+   a estrela e convergem para a plataforma sem cruzar a coluna de texto. */
 .hero-arcs {
   position: absolute;
   top: -4%;
@@ -182,7 +163,17 @@
      duas e as quebras desenhadas no conteúdo sobrevivem em qualquer largura.
      O `min()` com svh encolhe o título em notebooks baixos, para o conjunto
      texto + faixa + indicador continuar fechando em ~100vh. */
-  font-size: clamp(1.85rem, min(9.6cqw, 5.4svh), 3.4rem);
+  /* `--hero-title-fit` troca o 9.6cqw por idioma (ver `hero.titleFit` em
+     site.en.js): "websites and web systems" é mais longa que a linha
+     portuguesa e quebraria em duas no celular. No idioma que o define, o piso
+     de 1.85rem também cede a ele — um piso fixo é justamente o que fazia a
+     linha longa quebrar numa coluna de 350px. Sem a variável (português),
+     tudo fica como sempre foi. */
+  font-size: clamp(
+    min(1.85rem, var(--hero-title-fit, 1.85rem)),
+    min(var(--hero-title-fit, 9.6cqw), 5.4svh),
+    3.4rem
+  );
   line-height: 1.16;
   letter-spacing: -0.035em;
   color: var(--hero-title-text);
@@ -221,639 +212,136 @@
 }
 
 /* ==========================================================================
-   4 · PALCO — dashboard, cards flutuantes, plataforma e órbitas
+   4 · PALCO — a marca 3D, a plataforma e as órbitas
    ========================================================================== */
 .hero-stage-outer {
-  container-type: inline-size;
   position: relative;
   z-index: 1;
 }
 .hero-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1.06;
-  perspective: var(--hero-perspective);
-  perspective-origin: 62% 42%;
+  aspect-ratio: 1;
 }
 
-/* 4.1 · Painel inclinado */
-.hero-panel-wrap {
-  position: absolute;
-  top: 15%;
-  left: 0;
-  right: 3%;
+/* 4.1 · A estrela (HeroMark3D.jsx).
+   O canvas e o SVG de reserva ocupam a MESMA caixa: o SVG vem no HTML
+   pré-renderizado, o canvas acende por cima quando o JavaScript chega
+   (`data-ready`) e os dois trocam de lugar num fade — na mesma pose. */
+.hero-mark {
   container-type: inline-size;
-  /* A inclinação BASE vem dos tokens --hero-tilt-*, que mudam por breakpoint. As
-     duas variáveis de ponteiro são o DESVIO que HeroStage.jsx escreve enquanto o
-     mouse anda pelo palco: somar em vez de substituir é o que permite o painel
-     seguir o cursor sem o JavaScript precisar saber em que breakpoint está. */
-  transform: rotateX(calc(var(--hero-tilt-x) + var(--hero-pointer-y, 0deg)))
-    rotateY(calc(var(--hero-tilt-y) + var(--hero-pointer-x, 0deg)))
-    rotateZ(var(--hero-tilt-z));
-  /* Meio segundo: o painel PERSEGUE o cursor em vez de grudar nele — e, quando o
-     ponteiro sai do palco, volta sozinho à pose de origem. */
-  transition: transform 0.5s var(--hero-ease);
+  position: absolute;
+  inset: 0;
   z-index: 2;
+  /* No celular o dedo na vertical continua ROLANDO a página: só o gesto
+     horizontal gira a estrela. Sem isto, o Hero viraria uma armadilha que
+     prende a rolagem justamente na primeira tela. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.hero-panel-float {
-  animation: hero-float 13s ease-in-out infinite alternate;
+/* A mão de "pegar" só em cima da estrela — a poeira em volta não se arrasta.
+   (Sem JavaScript, nada se arrasta, e o cursor fica o normal.) */
+.hero-mark[data-over='true'] {
+  cursor: grab;
+}
+.hero-mark[data-dragging='true'] {
+  cursor: grabbing;
+}
+/* Entrada animada (sorteada a cada visita, ver HeroMark3D.jsx): a estrela
+   nasce pela animação, então o SVG parado não pode aparecer antes e sumir —
+   ela surgiria duas vezes. Com JavaScript (`.js`) e movimento liberado, ele
+   começa escondido. Rede de segurança: se o script não acender o canvas em
+   2,5 s (rede lenta, erro), o SVG aparece sozinho. Sem JavaScript, ou com
+   movimento reduzido (sem entrada), ele continua visível desde o início. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .hero-mark:not([data-ready='true']) .hero-mark-fallback {
+    opacity: 0;
+    animation: hero-mark-fallback-late 0.6s ease 2.5s forwards;
+  }
+}
+.hero-mark[data-intro] .hero-mark-fallback {
+  opacity: 0;
+  transition: none;
+}
+@keyframes hero-mark-fallback-late {
+  to {
+    opacity: 1;
+  }
+}
+.hero-mark-canvas,
+.hero-mark-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.7s var(--hero-ease);
+}
+/* O canvas sangra 22% para cada lado da caixa: é o espaço para as pontas
+   voarem nos efeitos de clique sem serem cortadas. Ele não recebe o ponteiro
+   — quem recebe é a .hero-mark, do tamanho da caixa —, então a sobra não
+   bloqueia cliques no que estiver em volta. */
+.hero-mark-canvas {
+  inset: auto;
+  top: -22%;
+  left: -22%;
+  width: 144%;
+  height: 144%;
+  pointer-events: none;
+  opacity: 0;
+}
+.hero-mark[data-ready='true'] .hero-mark-canvas {
+  opacity: 1;
+}
+.hero-mark[data-ready='true'] .hero-mark-fallback {
+  opacity: 0;
 }
 
-/* Selo "Exemplo demonstrativo", preso acima do canto do painel. Em rem/cqw e
-   não na unidade --s do mockup: o painel encolhe até ~0,44 do tamanho de
-   projeto, e o selo precisa continuar legível no celular. O `transform` da
-   flutuação faz de .hero-panel-float o bloco de referência, então ele sobe,
-   desce e inclina junto com o painel. */
-.hero-panel-label {
+/* 4.2 · Convite a girar, sobre o reflexo da plataforma.
+   Só aparece com o JavaScript vivo (sem ele, arrastar não faz nada) e depois
+   da entrada da estrela; some no primeiro arraste. */
+.hero-mark-hint {
   position: absolute;
-  bottom: 100%;
-  left: 0;
-  margin-bottom: 0.75em;
+  bottom: 1.5%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
   border: 1px solid var(--hero-border);
   border-radius: 999px;
   background: var(--hero-surface);
-  padding: 0.4em 0.95em;
-  font-size: clamp(0.625rem, 1.7cqw, 0.72rem);
+  padding: 0.45em 1em;
+  font-size: clamp(0.625rem, 2.4cqw, 0.72rem);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--hero-muted);
   backdrop-filter: blur(10px);
-}
-/* Painel estreito (celular até ~385px): numa linha só o selo passava por baixo
-   do card "Performance". Em duas linhas, na largura da palavra maior, ele cabe
-   à esquerda do card — medido de 320px a 1350px, sem sobreposição. */
-@container (max-width: 345px) {
-  .hero-panel-label {
-    width: min-content;
-    border-radius: 0.7em;
-    padding: 0.4em 0.75em;
-    font-size: 0.6rem;
-    line-height: 1.25;
-    letter-spacing: 0.04em;
-    white-space: normal;
-  }
-}
-
-.hero-panel {
-  /* "unidade" do mockup: 1px na largura de projeto (~700px) */
-  --s: clamp(0.44px, 0.142cqw, 1px);
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--hero-border-strong);
-  border-radius: calc(22 * var(--s));
-  background:
-    radial-gradient(120% 90% at 82% -12%, rgb(255 255 255 / 0.09), transparent 62%),
-    linear-gradient(180deg, #101010, #050505);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.07),
-    0 0 0 1px rgb(255 255 255 / 0.14),
-    var(--hero-shadow),
-    var(--hero-glow);
-  font-size: calc(13 * var(--s));
-  color: var(--hero-text);
-}
-
-/* Brilho diagonal lentíssimo atravessando o vidro do painel */
-.hero-panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(104deg, transparent 38%, rgb(255 255 255 / 0.055) 50%, transparent 62%);
-  animation: hero-sheen 9s var(--hero-ease) 1.4s infinite;
+  transform: translateX(-50%);
   pointer-events: none;
-}
-
-/* — barra superior — */
-.hero-panel-top {
-  display: flex;
-  align-items: center;
-  gap: calc(9 * var(--s));
-  border-bottom: 1px solid rgb(255 255 255 / 0.07);
-  background: rgb(255 255 255 / 0.02);
-  padding: calc(11 * var(--s)) calc(14 * var(--s));
-}
-.hero-panel-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: calc(21 * var(--s));
-  height: calc(21 * var(--s));
-  border-radius: calc(7 * var(--s));
-  /* placa branca com o glifo em preto: a mesma inversão do favicon, e o único
-     jeito de a marquinha do painel ser o ponto mais claro da barra */
-  background: #ffffff;
-  color: #000000;
-}
-.hero-panel-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(7 * var(--s));
-  border: 1px solid rgb(255 255 255 / 0.07);
-  border-radius: calc(7 * var(--s));
-  background: rgb(255 255 255 / 0.045);
-  padding: calc(5 * var(--s)) calc(9 * var(--s));
-  font-size: calc(9.5 * var(--s));
-  font-weight: 600;
-  color: #e0e0e0;
-  white-space: nowrap;
-}
-.hero-panel-tab svg {
-  color: var(--hero-faint);
-}
-.hero-panel-search {
-  display: flex;
-  align-items: center;
-  gap: calc(6 * var(--s));
-  /* base fixa + margin-left:auto — a margem automática empurra o campo para a
-     direita e o flex-shrink cuida das larguras apertadas. */
-  flex: 0 1 calc(200 * var(--s));
-  min-width: 0;
-  margin-left: auto;
-  border: 1px solid rgb(255 255 255 / 0.07);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.035);
-  padding: calc(4.5 * var(--s)) calc(9 * var(--s));
-  font-size: calc(9 * var(--s));
-  color: var(--hero-faint);
-}
-.hero-panel-ph {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.hero-panel-kbd {
-  flex: none;
-  border: 1px solid rgb(255 255 255 / 0.09);
-  border-radius: calc(4 * var(--s));
-  padding: 0 calc(4 * var(--s));
-  font-size: calc(7.5 * var(--s));
-  letter-spacing: 0.04em;
-}
-.hero-panel-avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: calc(23 * var(--s));
-  height: calc(23 * var(--s));
-  border-radius: 50%;
-  background: linear-gradient(140deg, #f5f5f5, #6b6b6b);
-  box-shadow: 0 0 0 calc(1.5 * var(--s)) rgb(255 255 255 / 0.1);
-  font-family: var(--font-display);
-  font-size: calc(9 * var(--s));
-  font-weight: 800;
-  color: #000000;
-}
-
-/* — corpo — */
-.hero-panel-body {
-  display: flex;
-  align-items: stretch;
-}
-
-/* trilha lateral de ícones */
-.hero-panel-rail {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(7 * var(--s));
-  border-right: 1px solid rgb(255 255 255 / 0.06);
-  padding: calc(14 * var(--s)) calc(8 * var(--s));
-}
-/* Cada item é um BOTÃO de verdade: troca a tela inteira do painel (KPIs,
-   gráfico e atividades) — ver HeroDashboard.jsx. Sem parada de teclado de
-   propósito; o porquê está documentado lá. */
-.hero-panel-rail button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(22 * var(--s));
-  height: calc(22 * var(--s));
-  padding: 0;
-  border: 0;
-  border-radius: calc(7 * var(--s));
-  background: transparent;
-  color: #5c5c5c;
-  cursor: pointer;
-  transition:
-    background-color 0.3s var(--hero-ease),
-    box-shadow 0.3s var(--hero-ease),
-    color 0.3s var(--hero-ease);
-}
-/* O CONVITE. Em repouso o ícone é cinza-escuro e se dissolve no painel; no hover
-   ele acende antes de qualquer clique. É assim que o visitante descobre que a
-   trilha faz alguma coisa — sem uma legenda "clique aqui" quebrando a ilusão de
-   que aquilo é um sistema em uso. */
-.hero-panel-rail button:hover {
-  background: rgb(255 255 255 / 0.07);
-  color: #d4d4d4;
-}
-.hero-panel-rail button[data-active='true'] {
-  background: rgb(255 255 255 / 0.14);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
-  color: var(--hero-key);
-}
-
-/* Etiqueta que abre ao lado do ícone, como num sistema de verdade. Ela cobre o
-   conteúdo à direita e não empurra nada: é posicionada fora do fluxo. */
-.hero-rail-tip {
-  position: absolute;
-  top: 50%;
-  left: calc(100% + 7 * var(--s));
-  z-index: 4;
-  translate: 0 -50%;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: calc(6 * var(--s));
-  background: rgb(10 10 10 / 0.94);
-  padding: calc(4 * var(--s)) calc(8 * var(--s));
-  font-size: calc(8.4 * var(--s));
-  font-weight: 600;
-  color: #e6e6e6;
-  white-space: nowrap;
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s var(--hero-ease);
+  transition: opacity 0.5s var(--hero-ease);
 }
-.hero-panel-rail button:hover .hero-rail-tip {
+.hero-mark[data-ready='true'] .hero-mark-hint {
   opacity: 1;
+  transition-delay: 1.8s;
 }
-
-.hero-panel-main {
-  flex: 1;
-  min-width: 0;
-  padding: calc(18 * var(--s)) calc(18 * var(--s)) calc(20 * var(--s));
-}
-
-/* saudação */
-.hero-panel-greet strong {
-  display: block;
-  font-family: var(--font-display);
-  font-size: calc(15.5 * var(--s));
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.hero-panel-greet span {
-  display: block;
-  margin-top: calc(3 * var(--s));
-  font-size: calc(9 * var(--s));
-  color: var(--hero-faint);
-}
-
-/* KPIs */
-.hero-panel-kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: calc(9 * var(--s));
-  margin-top: calc(18 * var(--s));
-}
-.hero-kpi {
-  border: 1px solid rgb(255 255 255 / 0.06);
-  border-radius: calc(10 * var(--s));
-  background: var(--hero-surface-2);
-  padding: calc(12 * var(--s)) calc(11 * var(--s)) calc(11 * var(--s));
-  transition:
-    border-color 0.35s var(--hero-ease),
-    background-color 0.35s var(--hero-ease),
-    transform 0.35s var(--hero-ease);
-}
-/* Levantar duas unidades é pouco — e é o ponto: o cartão responde ao ponteiro
-   sem prometer um clique, porque ele não leva a lugar nenhum. */
-.hero-kpi:hover {
-  border-color: rgb(255 255 255 / 0.16);
-  background: rgb(255 255 255 / 0.06);
-  transform: translateY(calc(-2 * var(--s)));
-}
-.hero-kpi > span {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.hero-kpi-label {
-  font-size: calc(8.2 * var(--s));
-  color: var(--hero-faint);
-}
-.hero-kpi-value {
-  margin-top: calc(4 * var(--s));
-  font-family: var(--font-display);
-  font-size: calc(16 * var(--s));
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-/* Verde: todos os deltas do mockup são de alta, e é o sinal que um painel real
-   daria. O número do KPI continua branco e mais claro que ele. */
-.hero-kpi-delta {
-  margin-top: calc(4 * var(--s));
-  font-size: calc(8 * var(--s));
-  font-weight: 600;
-  color: var(--color-success);
-}
-
-/* linha inferior: gráfico + atividades */
-.hero-panel-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
-  gap: calc(9 * var(--s));
-  margin-top: calc(9 * var(--s));
-}
-.hero-tile {
-  position: relative;
-  border: 1px solid rgb(255 255 255 / 0.06);
-  border-radius: calc(10 * var(--s));
-  background: var(--hero-surface-2);
-  padding: calc(11 * var(--s));
-}
-.hero-tile-title {
-  font-size: calc(9.8 * var(--s));
-  font-weight: 700;
-}
-.hero-tile-sub {
-  margin-top: calc(2 * var(--s));
-  font-size: calc(8 * var(--s));
-  color: var(--hero-faint);
-}
-.hero-tile-close {
-  position: absolute;
-  top: calc(10 * var(--s));
-  right: calc(10 * var(--s));
-  color: #4d4d4d;
-}
-
-/* gráfico de linha */
-.hero-chart {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: calc(7 * var(--s));
-  margin-top: calc(9 * var(--s));
-}
-.hero-chart-y {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  font-size: calc(7.2 * var(--s));
-  color: #4d4d4d;
-  text-align: right;
-}
-/* Caixa do traçado. O SVG desenha a curva; a bolinha, a linha guia e o balão
-   ficam POR CIMA, em HTML: dentro do SVG (que tem preserveAspectRatio="none")
-   qualquer círculo sairia esticado junto com o viewBox. */
-.hero-chart-plot {
-  position: relative;
-  grid-column: 2;
-  height: calc(138 * var(--s));
-}
-.hero-chart-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-/* Linha guia do mês apontado */
-.hero-chart-guide {
-  position: absolute;
-  top: calc(-3 * var(--s));
-  bottom: 0;
-  width: 1px;
-  translate: -50% 0;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.05));
+.hero-mark[data-ready='true'] .hero-mark-hint[data-hidden='true'] {
   opacity: 0;
-  transition:
-    opacity 0.2s var(--hero-ease),
-    left 0.25s var(--hero-ease);
+  transition-delay: 0s;
 }
-.hero-chart-guide[data-on='true'] {
-  opacity: 1;
+.hero-mark-hint svg {
+  animation: hero-hint-turn 3.6s var(--hero-ease) infinite;
 }
 
-/* Bolinha do valor: em repouso mora no último mês e desliza até o mês apontado */
-.hero-chart-dot {
-  position: absolute;
-  width: calc(7 * var(--s));
-  height: calc(7 * var(--s));
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 0 0 calc(2.5 * var(--s)) rgb(255 255 255 / 0.16);
-  transition:
-    left 0.25s var(--hero-ease),
-    top 0.25s var(--hero-ease);
-}
-
-/* Balão com o valor do mês */
-.hero-chart-tip {
-  position: absolute;
-  z-index: 3;
-  display: grid;
-  justify-items: center;
-  gap: calc(1 * var(--s));
-  translate: -50% -170%;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: calc(7 * var(--s));
-  background: rgb(10 10 10 / 0.95);
-  padding: calc(5 * var(--s)) calc(9 * var(--s));
-  font-size: calc(7.6 * var(--s));
-  color: var(--hero-faint);
-  white-space: nowrap;
-  box-shadow: 0 calc(8 * var(--s)) calc(22 * var(--s)) calc(-8 * var(--s)) rgb(0 0 0 / 0.9);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 0.2s var(--hero-ease),
-    left 0.25s var(--hero-ease),
-    top 0.25s var(--hero-ease);
-}
-.hero-chart-tip strong {
-  font-size: calc(9.6 * var(--s));
-  font-weight: 700;
-  color: var(--hero-text);
-}
-.hero-chart-tip[data-on='true'] {
-  opacity: 1;
-}
-.hero-chart-tip[data-below='true'] {
-  translate: -50% 60%;
-}
-
-/* Faixas de captura — uma por mês, cobrindo metade do caminho até os vizinhos
-   (1fr nas pontas, 2fr no meio). Assim o mês que acende é sempre o mais PRÓXIMO
-   do ponteiro, e não o da coluna em que ele calhou de entrar. */
-.hero-chart-hit {
-  position: absolute;
-  inset: calc(-8 * var(--s)) 0;
-  display: grid;
-  grid-template-columns: 1fr 2fr 2fr 2fr 2fr 1fr;
-}
-.hero-chart-x {
-  display: flex;
-  justify-content: space-between;
-  grid-column: 2;
-  margin-top: calc(5 * var(--s));
-  font-size: calc(7.2 * var(--s));
-  color: #4d4d4d;
-}
-/* O mês apontado clareia no eixo: o balão diz QUANTO, o eixo confirma QUANDO. */
-.hero-chart-x span {
-  transition: color 0.2s var(--hero-ease);
-}
-.hero-chart-x span[data-on='true'] {
-  color: #e6e6e6;
-}
-
-/* atividades recentes */
-.hero-acts {
-  display: flex;
-  flex-direction: column;
-  gap: calc(9 * var(--s));
-  margin-top: calc(10 * var(--s));
-}
-.hero-act {
-  display: flex;
-  align-items: center;
-  gap: calc(7 * var(--s));
-  font-size: calc(8.6 * var(--s));
-  color: #c9c9c9;
-  transition: color 0.3s var(--hero-ease);
-  /* Entrada em cascata quando a tela troca: --i é o índice da linha, escrito
-     inline em HeroDashboard.jsx. */
-  animation: hero-swap 0.45s var(--hero-ease) both;
-  animation-delay: calc(var(--i, 0) * 45ms);
-}
-.hero-act:hover {
-  color: #ffffff;
-}
-.hero-act:hover .hero-act-icon {
-  background: rgb(255 255 255 / 0.18);
-}
-/* Um tratamento só. Os quatro tons de antes (violeta, ciano, esmeralda, azul)
-   distinguiam os tipos de atividade por matiz; traduzidos para quatro níveis de
-   cinza eles pareceriam variação acidental, não código de cor. Uniforme lê como
-   decisão. */
-.hero-act-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: calc(17 * var(--s));
-  height: calc(17 * var(--s));
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.1);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
-  color: var(--hero-key);
-}
-.hero-act-text {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.hero-act-time {
-  flex: none;
-  font-size: calc(7.4 * var(--s));
-  color: #4d4d4d;
-}
-.hero-acts-more {
-  align-self: flex-end;
-  margin-top: calc(2 * var(--s));
-  border: 1px solid rgb(255 255 255 / 0.08);
-  border-radius: calc(6 * var(--s));
-  background: rgb(255 255 255 / 0.04);
-  padding: calc(4 * var(--s)) calc(9 * var(--s));
-  font-size: calc(8 * var(--s));
-  font-weight: 600;
-  color: #c9c9c9;
-}
-
-/* 4.3 · Cards flutuantes */
-.hero-card {
-  position: absolute;
-  z-index: 3;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.8em;
-  width: max-content;
-  /* largura em `em`: acompanha o font-size fluido do card, então o texto
-     mantém o mesmo número de linhas da referência em qualquer breakpoint. */
-  max-width: 16.8em;
-  border: 1px solid var(--hero-border);
-  border-radius: var(--hero-radius);
-  background: var(--hero-surface);
-  padding: 1em 1.15em;
-  font-size: clamp(0.58rem, 1.95cqw, 0.78rem);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 26px 60px -26px rgb(0 0 0 / 0.95);
-  backdrop-filter: blur(14px);
-  transition:
-    border-color 0.5s var(--hero-ease),
-    box-shadow 0.5s var(--hero-ease);
-  /* keyframes próprio: `transform` está reservado à flutuação, então o hover
-     age só sobre borda e sombra (e nunca briga com a animação). */
-  animation: hero-card-float 11s ease-in-out infinite alternate;
-}
-.hero-card:hover {
-  border-color: rgb(255 255 255 / 0.34);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.09),
-    0 30px 70px -26px rgb(0 0 0 / 0.95),
-    0 0 44px -14px rgb(255 255 255 / 0.2);
-}
-/* Como em .hero-act-icon: os três tons por matiz viraram um tratamento único. */
-.hero-card-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.5em;
-  height: 2.5em;
-  border-radius: var(--hero-radius-sm);
-  background: rgb(255 255 255 / 0.1);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
-  color: var(--hero-key);
-}
-.hero-card strong {
-  display: block;
-  font-size: 1.06em;
-  font-weight: 700;
-  color: var(--hero-text);
-}
-.hero-card p {
-  margin-top: 0.3em;
-  font-size: 0.95em;
-  line-height: 1.42;
-  color: var(--hero-muted);
-}
-
-/* Posições espelhando a referência: um card acima à direita, um embaixo à
-   esquerda do painel e um embaixo à direita. */
-.hero-card--perf {
-  top: 1%;
-  right: 6%;
-  animation-delay: -2s;
-}
-.hero-card--code {
-  bottom: 14%;
-  left: 0;
-  animation-delay: -5s;
-}
-.hero-card--secure {
-  right: 3%;
-  bottom: 15%;
-  animation-delay: -8s;
-}
-
-/* 4.4 · Plataforma holográfica */
+/* 4.3 · Plataforma holográfica, sob a ponta de baixo da estrela */
 .hero-platform {
   position: absolute;
   bottom: 0;
-  /* 46%: acompanha o centro ÓPTICO do painel inclinado, que a rotação em Y
-     desloca para a esquerda do centro geométrico do palco. */
-  left: 46%;
+  left: 50%;
   z-index: 1;
-  width: 78%;
+  width: 74%;
   aspect-ratio: 1 / 0.3;
   transform: translateX(-50%);
   pointer-events: none;
@@ -889,61 +377,9 @@
   background: radial-gradient(ellipse, rgb(255 255 255 / 0.14), transparent 70%);
   filter: blur(22px);
 }
-/* Marca d'água da LZdev projetada pela plataforma */
-.hero-watermark {
-  position: absolute;
-  bottom: 16%;
-  left: 44%;
-  z-index: 0;
-  transform: translateX(-50%);
-  opacity: 0.075;
-  pointer-events: none;
-}
-
-/* 4.5 · Órbitas com pontos viajantes.
-   O anel gira em círculo e é achatado por scaleY: o ponto descreve a elipse
-   e é "desachatado" de volta para continuar redondo. */
-.hero-orbit {
-  --squash: 0.186;
-  position: absolute;
-  /* alinhado ao centro dos anéis da plataforma (mesmo 46% de .hero-platform) */
-  bottom: 10.3%;
-  left: 46%;
-  z-index: 1;
-  aspect-ratio: 1;
-  transform: translate(-50%, 50%) scaleY(var(--squash)) rotate(0deg);
-  animation: hero-orbit-spin 34s linear infinite;
-  pointer-events: none;
-}
-.hero-orbit--wide {
-  width: 74%;
-}
-.hero-orbit--tight {
-  --squash: 0.184;
-  width: 54%;
-  animation-duration: 23s;
-  animation-direction: reverse;
-}
-.hero-orbit-dot {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 0 12px 3px rgb(255 255 255 / 0.8);
-  transform: translate(-50%, -50%) scaleY(calc(1 / var(--squash)));
-}
-/* O ponto da órbita interna fica um passo abaixo do externo: é o que ainda
-   separa os dois anéis agora que os dois são brancos. */
-.hero-orbit--tight .hero-orbit-dot {
-  background: #e0e0e0;
-  box-shadow: 0 0 12px 3px rgb(255 255 255 / 0.55);
-}
 
 /* ==========================================================================
-   6 · ANIMAÇÕES
+   5 · ANIMAÇÕES
    ========================================================================== */
 
 /* ENTRADA DO HERO: animação de CSS, e não o scroll reveal do resto da página.
@@ -984,22 +420,6 @@
   }
 }
 
-@keyframes hero-float {
-  from {
-    transform: translate3d(0, 7px, 0);
-  }
-  to {
-    transform: translate3d(0, -7px, 0);
-  }
-}
-@keyframes hero-card-float {
-  from {
-    transform: translate3d(0, 4px, 0);
-  }
-  to {
-    transform: translate3d(0, -4px, 0);
-  }
-}
 @keyframes hero-breathe {
   from {
     opacity: 0.72;
@@ -1031,59 +451,26 @@
     opacity: 0.32;
   }
 }
-@keyframes hero-orbit-spin {
-  to {
-    transform: translate(-50%, 50%) scaleY(var(--squash)) rotate(360deg);
-  }
-}
-/* Troca de tela do painel: o bloco novo entra subindo. Meio segundo é o
-   bastante para o olho registrar que a informação MUDOU sem atrasar a leitura —
-   é o que separa "trocou de aba" de "o texto piscou". */
-.hero-swap {
-  animation: hero-swap 0.45s var(--hero-ease) both;
-}
-@keyframes hero-swap {
-  from {
-    opacity: 0;
-    transform: translate3d(0, calc(7 * var(--s)), 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes hero-sheen {
-  0% {
-    transform: translateX(-105%);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  46% {
-    transform: translateX(105%);
-    opacity: 0;
+/* O ícone do convite dá meia-volta e para: mostra o gesto sem virar um
+   elemento em movimento permanente ao lado do título. */
+@keyframes hero-hint-turn {
+  0%,
+  55% {
+    transform: rotate(0deg);
   }
   100% {
-    transform: translateX(105%);
-    opacity: 0;
+    transform: rotate(180deg);
   }
 }
 
 /* ==========================================================================
-   7 · RESPONSIVIDADE
+   6 · RESPONSIVIDADE
    ========================================================================== */
 
-/* — Celular: uma coluna, texto primeiro, perspectiva suavizada — */
+/* — Celular: uma coluna, texto primeiro, estrela abaixo dos botões — */
 @media (max-width: 639px) {
-  .hero {
-    --hero-tilt-x: 3deg;
-    --hero-tilt-y: -9deg;
-    --hero-tilt-z: 2.2deg;
-    --hero-perspective: 1100px;
-  }
   .hero-grid {
-    gap: 2.25rem;
+    gap: 1.5rem;
   }
   .hero-copy {
     max-width: none;
@@ -1091,41 +478,19 @@
   .hero-actions > * {
     flex: 1 1 100%;
   }
-  .hero-stage {
-    aspect-ratio: 1 / 1.1;
-  }
-  .hero-panel-wrap {
-    top: 15%;
-    left: 0;
-    right: 0;
-  }
-  /* Reposicionados para caber; nenhum card sai de cena e o painel continua
-     sendo o elemento principal do Hero também no celular. */
-  .hero-card--perf {
-    top: 0;
-    right: 0;
-  }
-  .hero-card--code {
-    bottom: 15%;
-    left: 0;
-  }
-  .hero-card--secure {
-    right: 0;
-    bottom: 4%;
+  .hero-stage-outer {
+    width: min(100%, 24rem);
+    margin-inline: auto;
   }
 }
 
 /* — Tablet retrato: uma coluna, palco mais contido — */
 @media (min-width: 640px) and (max-width: 899px) {
-  .hero {
-    --hero-tilt-y: -11deg;
-    --hero-tilt-z: 3deg;
-  }
   .hero-copy {
     max-width: 38rem;
   }
   .hero-stage-outer {
-    width: min(100%, 40rem);
+    width: min(100%, 30rem);
     margin-inline: auto;
   }
 }
@@ -1133,38 +498,17 @@
 /* — Tablet paisagem, notebook e desktop: duas colunas — */
 @media (min-width: 900px) {
   .hero-grid {
-    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
     gap: 2rem;
   }
   .hero-stage-outer {
     /* A largura do palco também é limitada pela ALTURA disponível: assim o
-       conjunto (texto + palco + faixa + indicador) fecha em ~100vh em
-       notebooks baixos, sem cortar nada e sem sobra em telas altas.
-       O 19rem é o orçamento vertical do resto da seção e o piso de 20rem
-       evita que o painel fique ilegível em janelas muito baixas. */
-    width: clamp(20rem, calc((100svh - 19rem) / 1.06), 100%);
+       conjunto fecha em ~100vh em notebooks baixos, sem cortar nada e sem
+       sobra em telas altas. O 12rem é o orçamento vertical do resto da seção
+       (barra + respiro) e o piso de 20rem mantém a estrela grande o bastante
+       para ser o elemento da tela. */
+    width: clamp(20rem, calc(100svh - 12rem), 100%);
     margin-left: auto;
-    /* cancela o padding do container: o painel chega à borda da tela */
-    margin-right: -2rem;
-  }
-  /* Em duas colunas o painel avança sobre a calha da grade — como na
-     referência, onde ele começa a ~42% da largura da tela. A coluna de texto
-     tem folga de sobra (a linha mais longa do título ocupa ~92% dela), então
-     nada encosta. */
-  .hero-panel-wrap {
-    top: 10%;
-    left: -13%;
-    right: 3%;
-  }
-  /* Os dois cards de baixo ficam praticamente no mesmo nível, como na
-     referência, logo abaixo das quinas inferiores do painel. */
-  .hero-card--code {
-    left: -15%;
-    bottom: 6%;
-  }
-  .hero-card--secure {
-    right: 4%;
-    bottom: 7.5%;
   }
 }
 
@@ -1172,36 +516,20 @@
   .hero-grid {
     gap: 2.5rem;
   }
-  .hero-stage-outer {
-    margin-right: -2.5rem;
-  }
 }
 
 /* ==========================================================================
-   8 · MOVIMENTO REDUZIDO
+   7 · MOVIMENTO REDUZIDO
    O bloco global de index.css já zera durações; aqui garantimos que nenhum
-   elemento fique parado num estado deslocado do keyframe final.
+   elemento fique parado num estado deslocado do keyframe final. A estrela
+   cuida de si mesma (HeroMark3D.jsx desliga o giro automático).
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  .hero-panel-float,
-  .hero-panel::after,
-  .hero-card,
-  .hero-orbit,
   .hero-spark,
   .hero-halo,
   .hero-platform-core,
-  .hero-swap,
-  .hero-act,
+  .hero-mark-hint svg,
   .js .hero [data-reveal] {
     animation: none;
-  }
-  .hero-panel::after {
-    display: none;
-  }
-  /* O painel para de seguir o cursor: quem pediu menos movimento não quer uma
-     peça do tamanho da tela girando atrás do ponteiro. O JavaScript continua
-     escrevendo as variáveis — é a fórmula aqui que deixa de usá-las. */
-  .hero-panel-wrap {
-    transform: rotateX(var(--hero-tilt-x)) rotateY(var(--hero-tilt-y)) rotateZ(var(--hero-tilt-z));
   }
 }

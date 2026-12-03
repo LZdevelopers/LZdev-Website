@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { fill, useContent } from '../../i18n/LocaleContext'
 import { Icon } from './Icon'
 
 /**
@@ -46,7 +47,7 @@ export function Carousel({
   label,
   renderSlide,
   slideKey,
-  hint = 'Arraste para o lado ou use as setas',
+  hint,
   className = '',
 }) {
   const trackRef = useRef(null)
@@ -55,6 +56,9 @@ export function Carousel({
   // visitante já sabe que a trilha rola, e insistir viraria ruído.
   const [interacted, setInteracted] = useState(false)
   const total = items.length
+  const { ui } = useContent()
+  const copy = ui.carousel
+  const hintText = hint ?? copy.hint
 
   const goTo = useCallback(
     (target) => {
@@ -130,7 +134,7 @@ export function Carousel({
   return (
     <div
       role="group"
-      aria-roledescription="carrossel"
+      aria-roledescription={copy.role}
       aria-label={label}
       onKeyDown={onKeyDown}
       className={`relative ${className}`}
@@ -143,8 +147,8 @@ export function Carousel({
           <div
             key={slideKey(item, i)}
             role="group"
-            aria-roledescription="slide"
-            aria-label={`${i + 1} de ${total}`}
+            aria-roledescription={copy.slide}
+            aria-label={fill(copy.position, { n: i + 1, total })}
             /* A largura menor que 100% (a partir de sm) é o que deixa a faixa
                do card seguinte à vista. `snap-center` cuida do resto: o
                navegador centraliza o slide e recorta os vizinhos sozinho. */
@@ -166,13 +170,13 @@ export function Carousel({
             direction="prev"
             disabled={atStart}
             onClick={() => goTo(index - 1)}
-            label="Item anterior"
+            label={copy.prev}
           />
           <CarouselButton
             direction="next"
             disabled={atEnd}
             onClick={() => goTo(index + 1)}
-            label="Próximo item"
+            label={copy.next}
             /* O destaque extra existe até o primeiro contato e some junto com a
                frase — depois disso as duas setas voltam a pesar igual. */
             emphasis={!interacted && !atEnd}
@@ -182,7 +186,7 @@ export function Carousel({
         {/* Convite (desktop) e pontinhos (celular) ocupam o MESMO vão, então a
             barra tem a mesma altura nos dois casos. O convite continua no lugar
             depois de sumir (só a opacidade cai): nada salta na tela. */}
-        {hint ? (
+        {hintText ? (
           <p
             aria-hidden="true"
             className={`pointer-events-none hidden flex-1 items-center gap-2 text-xs text-faint transition-opacity duration-500 sm:flex ${
@@ -190,7 +194,7 @@ export function Carousel({
             }`}
           >
             <Icon name="arrowRight" size={13} className="shrink-0 animate-nudge-x" />
-            {hint}
+            {hintText}
           </p>
         ) : (
           <span className="hidden flex-1 sm:block" />
@@ -206,7 +210,7 @@ export function Carousel({
               <button
                 type="button"
                 onClick={() => goTo(i)}
-                aria-label={`Ir para o item ${i + 1} de ${total}`}
+                aria-label={fill(copy.goTo, { n: i + 1, total })}
                 aria-current={i === index}
                 className="group grid h-7 place-items-center px-2.5"
               >
@@ -226,7 +230,7 @@ export function Carousel({
             por leitor de tela. Agora a mesma informação existe só para quem
             precisa dela, em `sr-only` com `aria-live`. */}
         <p className="sr-only" aria-live="polite">
-          Item {index + 1} de {total}
+          {fill(copy.status, { n: index + 1, total })}
         </p>
       </div>
     </div>

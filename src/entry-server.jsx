@@ -2,7 +2,8 @@ import { renderToString } from 'react-dom/server'
 import App from './App'
 
 /**
- * Entrada usada SÓ no build, por scripts/prerender.mjs.
+ * Entrada usada SÓ no build, por scripts/prerender.mjs — uma chamada por
+ * idioma (`render('en')` produz a página de /en).
  *
  * Ela existe porque o site era 100% renderizado no navegador: o HTML publicado
  * era literalmente `<div id="root"></div>`. O Google executa JavaScript e
@@ -21,6 +22,6 @@ import App from './App'
  * O prerender resolve os três de uma vez: o HTML sai do build já com a página
  * inteira dentro, e o React apenas HIDRATA o que já está na tela.
  */
-export function render() {
-  return renderToString(<App />)
+export function render(locale) {
+  return renderToString(<App locale={locale} />)
 }

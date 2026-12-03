@@ -23,8 +23,9 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { SITE_URL, absolute, pages, site } from '../src/data/seo.js'
-import { ROUTES } from '../src/lib/anchors.js'
+import { SITE_URL, absolute, pageMeta, pages, site } from '../src/data/seo.js'
+import { LOCALES, localizePath } from '../src/i18n/locales.js'
+import { ROUTES, routeLocale } from '../src/lib/anchors.js'
 import { iconLinks, iconProblems, imageInfo, largestSide } from './lib/favicon.mjs'
 import { repoRoot } from './lib/mark.mjs'
 
@@ -155,21 +156,25 @@ for (const [, attrs, inner] of anchors) {
 note(`links: ${internal} internos (rotas e âncoras), ${external} externos, todos com destino`)
 
 /* As rotas de seção: o id que cada uma rola até existe, e a cópia do HTML que
-   o prerender gerou está lá — com o MESMO canonical da raiz. */
+   o prerender gerou está lá — com o MESMO canonical da raiz do idioma dela
+   (/en/projetos → /en). As raízes dos idiomas são páginas de verdade e são
+   conferidas na seção 8. */
+const localeRoots = new Set(LOCALES.map((locale) => localizePath('/', locale.code)))
 for (const [path, id] of Object.entries(ROUTES)) {
   if (!ids.has(id)) fail(`a rota ${path} rola até id="${id}", que não existe na página.`)
-  if (path === '/') continue
+  if (localeRoots.has(path)) continue
+  const root = absolute(localizePath('/', routeLocale(path)))
   const file = pageFile(path)
   if (!existsSync(file)) {
     fail(`a rota ${path} não foi publicada (falta dist${path}/index.html) — o link responderia 404.`)
     continue
   }
   const copy = readFileSync(file, 'utf8')
-  if (canonicalOf(copy) !== absolute('/')) {
-    fail(`dist${path}/index.html tem canonical "${canonicalOf(copy)}" — as rotas de seção precisam apontar para ${absolute('/')}.`)
+  if (canonicalOf(copy) !== root) {
+    fail(`dist${path}/index.html tem canonical "${canonicalOf(copy)}" — as rotas de seção precisam apontar para ${root}.`)
   }
 }
-note(`rotas de seção: ${Object.keys(ROUTES).length - 1} publicadas, todas com canonical para a raiz`)
+note(`rotas de seção: ${Object.keys(ROUTES).length - localeRoots.size} publicadas (${LOCALES.length} idiomas), todas com canonical para a raiz do idioma`)
 
 /* A página 404 é HTML solto (public/404.html): os links dela também. */
 if (existsSync(join(dist, '404.html'))) {
@@ -374,7 +379,7 @@ if (existsSync(join(dist, 'sitemap.xml'))) {
        indexada. Qualquer uma das três falhando, o Search Console a reporta
        como problema — e o sitemap perde credibilidade com o robô. */
     const path = normalize(url.pathname)
-    if (path !== '/' && Object.hasOwn(ROUTES, path)) {
+    if (!localeRoots.has(path) && Object.hasOwn(ROUTES, path)) {
       fail(`sitemap lista a rota de seção ${loc} — ela tem canonical para a raiz e não deve ser enviada.`)
     }
     const file = pageFile(path)
@@ -405,18 +410,22 @@ if (existsSync(join(dist, 'sitemap.xml'))) {
 /* lastmod esquecido: o conteúdo (src/data/site.js) mudou num commit DEPOIS da
    data declarada no sitemap. Só aviso, e só onde há histórico do git — no
    build da Vercel o .git não existe, e a verificação é pulada em silêncio. */
-try {
-  const home = pages.find((page) => page.path === '/')
-  const changed = execFileSync('git', ['log', '-1', '--format=%cs', '--', 'src/data/site.js'], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }).trim()
-  if (home && changed && changed > home.lastmod) {
-    warn(`src/data/site.js mudou em ${changed}, depois do lastmod da home (${home.lastmod}) — atualize \`pages\` em src/data/seo.js.`)
+const CONTENT_FILES = { pt: 'src/data/site.js', en: 'src/data/site.en.js', es: 'src/data/site.es.js' }
+for (const locale of LOCALES) {
+  try {
+    const page = pages.find((item) => item.path === localizePath('/', locale.code))
+    const source = CONTENT_FILES[locale.code]
+    const changed = execFileSync('git', ['log', '-1', '--format=%cs', '--', source], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+    if (page && changed && changed > page.lastmod) {
+      warn(`${source} mudou em ${changed}, depois do lastmod de ${page.path} (${page.lastmod}) — atualize \`pages\` em src/data/seo.js.`)
+    }
+  } catch {
+    /* sem git: nada a comparar */
   }
-} catch {
-  /* sem git: nada a comparar */
 }
 
 /* -------------------------------------------------------------------------- */
@@ -595,59 +604,168 @@ function stripRoleImg(html) {
 }
 
 /** Texto visível: sem tags, sem script/style, com as entidades mais comuns. */
-const visibleText = stripRoleImg(rootHtml)
-  .replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;/g, ' ')
-  .replace(/&amp;/g, '&')
-  .replace(/\s+/g, ' ')
+const textOf = (body) =>
+  stripRoleImg(body)
+    .replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/\s+/g, ' ')
 
-/** Mostra o trecho em volta do achado, para o alerta ser acionável. */
-const excerpt = (match, index) => {
-  const from = Math.max(0, index - 40)
-  return `…${visibleText.slice(from, index + match.length + 40).trim()}…`
-}
+/**
+ * As regras valem para os TRÊS idiomas: um "2 weeks" na página em inglês é o
+ * mesmo prazo publicado que um "2 semanas" na portuguesa. Por isso cada padrão
+ * cobre as três línguas.
+ */
 
 const CONTENT_RULES = [
   {
     name: 'PREÇO',
     strict: true,
-    /* R$ 1.800 · R$1.800,00 · 1.800 reais */
-    pattern: /R\$\s?\d|\d+\s?reais\b/gi,
+    /* R$ 1.800 · R$1.800,00 · 1.800 reais · US$ 500 · $500 · € 300 · 500 dollars */
+    pattern: /R\$\s?\d|US\$\s?\d|(?:^|[\s(])\$\s?\d|€\s?\d|\d+\s?(?:reais|dollars|d[oó]lares|euros)\b/gi,
     why: 'valor publicado faz o visitante decidir por um número antes de saber o que está comprando.',
   },
   {
     name: 'PRAZO',
     strict: true,
-    /* "em 7 dias" · "2 a 3 semanas" · "cerca de 1 semana" · "até 2 horas úteis" */
-    pattern: /\b\d+\s?(?:a\s?\d+\s?)?(?:hora|horas|dia|dias|semana|semanas|m[eê]s|meses)\b/gi,
+    /* "em 7 dias" · "2 a 3 semanas" · "within 2 weeks" · "en 3 días" · "24 hours" */
+    pattern:
+      /\b\d+\s?(?:(?:a|to|-)\s?\d+\s?)?(?:hora|horas|hour|hours|dia|dias|d[ií]a|d[ií]as|day|days|semana|semanas|week|weeks|m[eê]s|meses|month|months)\b/gi,
     why: 'prazo sem escopo é chute, e chute publicado vira promessa que alguém cobra.',
   },
   {
     name: 'ESTATÍSTICA NÃO CONFIRMADA',
     strict: true,
-    /* "30+ projetos" · "100% de satisfação" · "10 anos de experiência" */
-    pattern: /\b\d+\s?\+|\b\d{2,3}\s?% de \w+|\b\d+\s?anos de (?:experi[eê]ncia|mercado)/gi,
+    /* "30+ projetos" · "100% de satisfação" · "100% satisfaction" · "10 years of experience" */
+    pattern:
+      /\b\d+\s?\+|\b\d{2,3}\s?% (?:de |of )?\w+|\b\d+\s?(?:anos|years|a[nñ]os) (?:de |of )?(?:experi[eê]ncia|experiencia|experience|mercado|market)/gi,
     why: 'número de vitrine sem alguém que confirme é o que uma revisão técnica derruba primeiro.',
   },
 ]
 
-let clean = 0
-for (const rule of CONTENT_RULES) {
-  const hits = [...visibleText.matchAll(rule.pattern)]
-  if (!hits.length) {
-    clean += 1
+/** Aplica as regras ao texto de uma página; `label` diz qual (ex.: "/en"). */
+function checkContent(body, label) {
+  const text = textOf(body)
+  const excerpt = (match, index) => {
+    const from = Math.max(0, index - 40)
+    return `…${text.slice(from, index + match.length + 40).trim()}…`
+  }
+
+  let clean = 0
+  for (const rule of CONTENT_RULES) {
+    const hits = [...text.matchAll(rule.pattern)]
+    if (!hits.length) {
+      clean += 1
+      continue
+    }
+    for (const match of hits) {
+      const message = `${rule.name} no texto de ${label} ("${match[0].trim()}") — ${rule.why} Contexto: ${excerpt(match[0], match.index)}`
+      if (rule.strict) fail(message)
+      else warn(message)
+    }
+  }
+  return { clean, size: text.length }
+}
+
+{
+  const { clean, size } = checkContent(rootHtml, '/')
+  note(
+    `regras de conteúdo: ${clean} de ${CONTENT_RULES.length} limpas em ${(size / 1024).toFixed(0)} kB de texto visível — preço, prazo e estatística não confirmada reprovam o build`
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/*  8b · IDIOMAS — /en e /es são páginas de verdade                           */
+/*                                                                            */
+/*  Cada versão precisa: existir, declarar o próprio `<html lang>`, ter        */
+/*  canonical para SI MESMA (não para a raiz portuguesa — senão o Google       */
+/*  descarta a tradução como duplicata), apontar para as três versões por      */
+/*  hreflang e passar pelas mesmas travas de conteúdo e de estrutura da home.  */
+/*  Um link interno da página em inglês que leva à versão portuguesa também   */
+/*  é erro: o visitante clica em "Services" e cai num site em português.      */
+/* -------------------------------------------------------------------------- */
+const hreflangOf = (doc) =>
+  new Map([...doc.matchAll(/<link\s+rel="alternate"\s+hreflang="([^"]+)"\s+href="([^"]+)"/g)].map((m) => [m[1], m[2]]))
+
+const expectedAlternates = new Map([
+  ...LOCALES.map((locale) => [locale.lang, absolute(localizePath('/', locale.code))]),
+  ['x-default', absolute('/')],
+])
+
+for (const locale of LOCALES) {
+  const path = localizePath('/', locale.code)
+  const url = absolute(path)
+  const file = pageFile(path)
+  if (!existsSync(file)) {
+    fail(`a versão ${locale.name} não foi publicada (falta dist${path === '/' ? '' : path}/index.html).`)
     continue
   }
-  for (const match of hits) {
-    const message = `${rule.name} no texto da página ("${match[0]}") — ${rule.why} Contexto: ${excerpt(match[0], match.index)}`
-    if (rule.strict) fail(message)
-    else warn(message)
+  const doc = readFileSync(file, 'utf8')
+  const meta = pageMeta(locale.code)
+  const problems = errors.length
+
+  if (!new RegExp(`<html[^>]+lang="${locale.lang}"`).test(doc)) fail(`${path}: o <html> não declara lang="${locale.lang}".`)
+  if (canonicalOf(doc) !== url) fail(`${path}: canonical "${canonicalOf(doc)}" — cada idioma precisa ser canônico de si mesmo (${url}).`)
+  const ogUrl = doc.match(/<meta\s+property="og:url"[^>]*content="([^"]*)"/)?.[1]
+  if (ogUrl !== url) fail(`${path}: og:url (${ogUrl}) diferente do canonical (${url}).`)
+
+  const docTitle = doc.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? ''
+  if (docTitle !== meta.title) fail(`${path}: <title> "${docTitle}" — o esperado era "${meta.title}" (src/data/seo.js).`)
+  if (docTitle.length > 60) warn(`${path}: <title> com ${docTitle.length} caracteres: o Google corta perto de 60.`)
+  const docDescription = doc.match(/<meta\s+name="description"[^>]*content="([^"]*)"/)?.[1] ?? ''
+  if (docDescription.length > 165 || docDescription.length < 70) {
+    warn(`${path}: meta description com ${docDescription.length} caracteres (o ideal fica entre 70 e 160).`)
+  }
+
+  const found = hreflangOf(doc)
+  for (const [lang, href] of expectedAlternates) {
+    if (found.get(lang) !== href) fail(`${path}: falta <link rel="alternate" hreflang="${lang}" href="${href}">.`)
+  }
+  for (const lang of found.keys()) {
+    if (!expectedAlternates.has(lang)) fail(`${path}: hreflang "${lang}" não corresponde a nenhum idioma do site.`)
+  }
+
+  if (locale.code === LOCALES[0].code) {
+    if (errors.length === problems) note(`idioma ${locale.short}: lang, canonical, og:url, title e hreflang (${found.size}) corretos`)
+    continue // o resto da home portuguesa já foi conferido acima
+  }
+
+  const body = doc.match(/<div id="root">([\s\S]*)<\/div>\s*<\/body>/)?.[1] ?? ''
+  if (body.length < 10_000) fail(`${path}: #root tem só ${body.length} bytes — o prerender desta versão não rodou.`)
+
+  const h1 = [...body.matchAll(/<h1\b[^>]*>/g)].length
+  if (h1 !== 1) fail(`${path}: a página tem ${h1} <h1> — precisa ter exatamente um.`)
+
+  for (const [, attrs] of body.matchAll(/<a\b([^>]*)>/g)) {
+    const href = attrs.match(/\shref="([^"]*)"/)?.[1]
+    if (!href || !href.startsWith('/') || href.startsWith('//')) continue
+    if (!isPublished(href)) fail(`${path}: link interno "${href}" não leva a nada publicado.`)
+    /* `i`: o React escreve `hrefLang`, e atributo HTML não diferencia maiúsculas. */
+    else if (Object.hasOwn(ROUTES, normalize(href)) && routeLocale(href) !== locale.code && !/\shreflang="/i.test(attrs)) {
+      fail(`${path}: o link "${href}" leva a outro idioma sem ser o seletor de idioma — a página em ${locale.name} mandaria o visitante para outra língua.`)
+    }
+  }
+
+  for (const [, raw] of body.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try {
+      const graph = JSON.parse(raw)['@graph'] ?? []
+      const webpage = graph.find((node) => node['@type'] === 'WebPage')
+      if (!webpage || webpage.url !== url) fail(`${path}: o WebPage do JSON-LD tem url "${webpage?.url}" — precisa ser ${url}.`)
+      if (webpage && webpage.inLanguage !== locale.lang) fail(`${path}: o WebPage do JSON-LD declara inLanguage "${webpage.inLanguage}".`)
+    } catch (error) {
+      fail(`${path}: JSON-LD inválido: ${error.message}`)
+    }
+  }
+
+  const { clean, size } = checkContent(body, path)
+  if (errors.length === problems) {
+    note(
+      `idioma ${locale.short}: ${path} publicado com lang, canonical, hreflang, H1, links e JSON-LD corretos · regras de conteúdo ${clean}/${CONTENT_RULES.length} em ${(size / 1024).toFixed(0)} kB`
+    )
   }
 }
-note(
-  `regras de conteúdo: ${clean} de ${CONTENT_RULES.length} limpas em ${(visibleText.length / 1024).toFixed(0)} kB de texto visível — preço, prazo e estatística não confirmada reprovam o build`
-)
 
 /* -------------------------------------------------------------------------- */
 /*  9 · O QUE PRECISA DE GENTE                                                */

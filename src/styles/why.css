@@ -1,0 +1,400 @@
+/* ==========================================================================
+   DIFERENCIAIS — a vitrine (WhyUs.jsx)
+
+   As sete vitrines ficam empilhadas na mesma célula do grid; só a ativa
+   aparece. A troca é um fade com um leve recuo de escala, e a ilustração tem
+   hover próprio: a janela sobe, a imagem aproxima e um brilho atravessa — o
+   mesmo gesto das miniaturas de Serviços. Movimento reduzido: a regra global
+   de index.css zera as transições, e a troca fica instantânea.
+   ========================================================================== */
+
+.why-panel {
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    opacity 0.45s var(--ease-out-soft),
+    transform 0.6s var(--ease-out-soft);
+  pointer-events: none;
+}
+.why-panel.is-active {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* A janela da ilustração */
+.why-shot {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: 13rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklab, var(--cat) 22%, transparent);
+  background: radial-gradient(110% 90% at 50% 0%, color-mix(in oklab, var(--cat) 18%, transparent), transparent 70%);
+  transition:
+    transform 0.6s var(--ease-out-soft),
+    border-color 0.5s ease,
+    box-shadow 0.6s var(--ease-out-soft);
+}
+.why-shot .why-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 1.1s var(--ease-out-soft);
+}
+
+/* Ao entrar, a ilustração chega um pouco mais perto e assenta */
+.why-panel:not(.is-active) .why-shot .why-art {
+  transform: scale(1.06);
+}
+
+/* O brilho que atravessa a janela no hover */
+.why-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    color-mix(in oklab, var(--cat) 22%, transparent) 48%,
+    rgb(255 255 255 / 0.14) 50%,
+    transparent 62%
+  );
+  transform: translateX(-110%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .why-panel.is-active:hover .why-shot {
+    transform: translateY(-5px);
+    border-color: color-mix(in oklab, var(--cat) 50%, transparent);
+    box-shadow: 0 26px 60px -30px color-mix(in oklab, var(--cat) 70%, transparent);
+  }
+  .why-panel.is-active:hover .why-shot .why-art {
+    transform: scale(1.05);
+  }
+  .why-panel.is-active:hover .why-shine {
+    transform: translateX(110%);
+    transition: transform 1.1s var(--ease-out-soft);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   AS ILUSTRAÇÕES ANIMADAS (why/WhyArt.jsx)
+
+   Tudo fica sob `.is-playing`, que o painel recebe quando está ativo E a
+   seção já entrou na tela. Sem ela, nenhuma animação existe e o desenho
+   aparece no estado final — é o que vale sem JavaScript, com movimento
+   reduzido (index.css encurta tudo para ~0) e nas vitrines escondidas.
+   Trocar de aba tira a classe e recoloca na outra: a animação recomeça do
+   zero a cada escolha.
+
+   `--d` é o atraso de cada peça, em ms. `transform-box: fill-box` faz a
+   origem das escalas ser a da própria peça (esquerda de uma linha, base de
+   uma barra), e não o canto da ilustração.
+   -------------------------------------------------------------------------- */
+.why-art [class*='wa-'] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.why-art .wa-grow-x {
+  transform-origin: 0% 50%;
+}
+.why-art .wa-grow-y {
+  transform-origin: 50% 100%;
+}
+.why-art .wa-bubble-l {
+  transform-origin: 0% 100%;
+}
+.why-art .wa-bubble-r {
+  transform-origin: 100% 100%;
+}
+.why-art .wa-draw {
+  stroke-dasharray: 1;
+}
+/* "digitando…" só aparece durante a animação */
+.why-art .wa-typing {
+  opacity: 0;
+}
+
+.is-playing .wa-fade {
+  animation: wa-fade 0.6s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-rise {
+  animation: wa-rise 0.7s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-grow-x {
+  animation: wa-grow-x 0.7s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-grow-x.wa-quick {
+  animation-duration: 0.4s;
+}
+.is-playing .wa-grow-y {
+  animation: wa-grow-y 0.6s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-grow-c {
+  animation: wa-grow-x 0.6s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-grow-cy {
+  animation: wa-grow-y 0.6s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-pop {
+  animation: wa-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-draw {
+  animation: wa-draw 0.8s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both;
+}
+
+/* Performance: o ponteiro sobe da esquerda e o arco enche no mesmo passo;
+   depois o ponteiro fica "vivo", oscilando de leve. */
+.why-art .wa-needle {
+  transform-box: view-box;
+  transform-origin: 400px 300px;
+}
+.is-playing .wa-gauge {
+  animation-duration: 1.3s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.is-playing .wa-needle {
+  animation:
+    wa-needle 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--d, 0) * 1ms) both,
+    wa-needle-idle 1.8s ease-in-out 1.6s infinite alternate;
+}
+
+/* Sob medida: o marcador da régua corre até a medida e fica ajustando */
+.is-playing .wa-ruler {
+  animation:
+    wa-ruler 1.2s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both,
+    wa-ruler-idle 2.4s ease-in-out 1.6s infinite alternate;
+}
+
+/* Design: as telas de trás saem de baixo da da frente, em leque */
+.is-playing .wa-layer-1 {
+  animation: wa-layer-1 0.8s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-layer-2 {
+  animation: wa-layer-2 0.9s var(--ease-out-soft) calc(var(--d, 0) * 1ms) both;
+}
+
+/* SEO: a consulta se digita, o botão é apertado, e o seu resultado chega em
+   3º e sobe para o 1º enquanto os outros descem */
+.is-playing .wa-type {
+  animation: wa-grow-x 0.8s steps(9, end) calc(var(--d, 0) * 1ms) both;
+  transform-origin: 0% 50%;
+}
+.is-playing .wa-press {
+  animation: wa-press 0.4s ease-in-out calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-climb {
+  animation: wa-climb 1.3s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-slot-2 {
+  animation: wa-slot-2 1.38s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-slot-3 {
+  animation: wa-slot-3 1.3s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0) * 1ms) both;
+}
+
+/* Código limpo: o cursor pisca no fim do arquivo */
+.is-playing .wa-caret {
+  animation: wa-blink 1s steps(1, end) infinite;
+}
+
+/* Suporte: pergunta, "digitando…", resposta; o status "online" pulsa */
+.is-playing .wa-bubble-l,
+.is-playing .wa-bubble-r {
+  animation: wa-bubble 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-typing {
+  animation: wa-typing 0.95s linear calc(var(--d, 0) * 1ms) both;
+}
+.is-playing .wa-typing-dot {
+  animation: wa-typing-dot 0.6s ease-in-out calc(var(--d, 0) * 1ms) infinite alternate;
+}
+.is-playing .wa-ping {
+  animation: wa-ping 2s ease-out calc(var(--d, 0) * 1ms) infinite;
+}
+
+/* Responsividade: os pontos de quebra batem de leve */
+.is-playing .wa-beat {
+  animation:
+    wa-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--d, 0) * 1ms) both,
+    wa-beat 2.4s ease-in-out calc(var(--d, 0) * 1ms + 0.8s) infinite;
+}
+
+@keyframes wa-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes wa-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.97);
+  }
+}
+@keyframes wa-grow-x {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes wa-grow-y {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes wa-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes wa-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+}
+@keyframes wa-needle {
+  from {
+    transform: rotate(-158deg);
+  }
+}
+@keyframes wa-needle-idle {
+  to {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes wa-ruler {
+  from {
+    opacity: 0;
+    transform: translateX(-170px);
+  }
+  15% {
+    opacity: 1;
+  }
+}
+@keyframes wa-ruler-idle {
+  to {
+    transform: translateX(-16px);
+  }
+}
+@keyframes wa-layer-1 {
+  from {
+    opacity: 0;
+    transform: translate(19px, 21px);
+  }
+}
+@keyframes wa-layer-2 {
+  from {
+    opacity: 0;
+    transform: translate(40px, 42px) rotate(4deg);
+  }
+}
+@keyframes wa-press {
+  50% {
+    transform: scale(0.82);
+    fill-opacity: 1;
+  }
+}
+@keyframes wa-climb {
+  from {
+    opacity: 0;
+    transform: translateY(164px);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(164px);
+  }
+  45% {
+    transform: translateY(164px) scale(1.015);
+  }
+}
+@keyframes wa-slot-2 {
+  from {
+    opacity: 0;
+    transform: translateY(-90px);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-90px);
+  }
+  45% {
+    transform: translateY(-90px);
+  }
+}
+@keyframes wa-slot-3 {
+  from {
+    opacity: 0;
+    transform: translateY(-74px);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-74px);
+  }
+  45% {
+    transform: translateY(-74px);
+  }
+}
+@keyframes wa-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes wa-bubble {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes wa-typing {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  15%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wa-typing-dot {
+  to {
+    transform: translateY(-6px);
+    opacity: 0.45;
+  }
+}
+@keyframes wa-ping {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+@keyframes wa-beat {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: scale(1.35);
+  }
+}

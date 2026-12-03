@@ -12,5 +12,33 @@
       "src": "/projetos/global-time-1280.webp",
       "width": 1280
     }
+  ],
+  "/equipe/enzo.jpg": [
+    {
+      "src": "/equipe/enzo-480.webp",
+      "width": 480
+    },
+    {
+      "src": "/equipe/enzo-800.webp",
+      "width": 800
+    },
+    {
+      "src": "/equipe/enzo-1024.webp",
+      "width": 1024
+    }
+  ],
+  "/equipe/luis.jpg": [
+    {
+      "src": "/equipe/luis-480.webp",
+      "width": 480
+    },
+    {
+      "src": "/equipe/luis-800.webp",
+      "width": 800
+    },
+    {
+      "src": "/equipe/luis-1024.webp",
+      "width": 1024
+    }
   ]
 }

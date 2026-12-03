@@ -1,6 +1,14 @@
 /**
- * Fonte única de verdade do conteúdo do site.
+ * Fonte única de verdade do conteúdo do site — em PORTUGUÊS.
  * Nenhum componente contém texto fixo — alterar copy nunca exige tocar em JSX.
+ *
+ * ⚠️  TRÊS IDIOMAS. Este arquivo é o português (raiz do site); site.en.js e
+ *     site.es.js têm exatamente a mesma forma e são servidos em /en e /es.
+ *     Mudou um texto aqui? Mude nos dois irmãos — senão as páginas em inglês e
+ *     espanhol passam a dizer outra coisa. As explicações de cada campo (o
+ *     porquê de cada decisão de conteúdo) moram SÓ aqui; os irmãos trazem a
+ *     tradução e reaproveitam daqui tudo o que não é texto (links, contatos,
+ *     imagens, ícones).
  *
  * Metadados (title, description, Open Graph, domínio) NÃO moram aqui: eles têm
  * arquivo próprio em src/data/seo.js.
@@ -14,7 +22,6 @@
  * alguém confirme — o `npm run check` reprova o build se um "30+" reaparecer.
  *
  * Campos OPCIONAIS, vazios de propósito (nada foi inventado para preenchê-los):
- *   · `team.members[].photo` — sem foto aprovada, o cartão mostra as iniciais;
  *   · `contact.socials` — só perfis OFICIAIS da LZdev. Ainda não há nenhum,
  *     então o bloco "Também estamos aqui" do contato simplesmente não aparece.
  * O marcador FALTA (num comentário de linha, ao lado do campo) fica reservado
@@ -202,24 +209,15 @@ export const hero = {
   /** O CTA primário sai de `primaryCta`: é o mesmo rótulo da barra e do envio. */
   secondaryCta: 'Ver projetos',
 
-  /** Cards flutuantes ao redor do painel — recortes de `why.items`.
-   *  Sem `tone`: os três chips compartilham o mesmo branco translúcido. */
-  /* "Seus dados sempre protegidos" saiu do card de Segurança: era garantia
-     absoluta, sem lastro em nenhuma outra parte do site. O texto novo é o que
-     o FAQ já promete — correções e atualizações de segurança após a entrega. */
-  floatingCards: [
-    { icon: 'gauge', title: 'Performance', text: 'Sistemas rápidos e otimizados', at: 'perf' },
-    { icon: 'code', title: 'Código limpo', text: 'Escalável, organizado e sustentável', at: 'code' },
-    { icon: 'shield', title: 'Segurança', text: 'Atualizações após a entrega', at: 'secure' },
-  ],
-
   /**
-   * Selo VISÍVEL sobre o painel do Hero. Os números lá dentro (receita,
-   * conversão, pedidos) são de um sistema fictício; o `aria-label` já dizia
-   * isso a quem usa leitor de tela, mas quem só vê a tela não tinha como saber.
+   * Convite a girar a estrela 3D do Hero, ao pé dela. Some sozinho depois do
+   * primeiro arraste — a partir daí ele não ensina mais nada.
+   *
+   * O painel de dashboard e os três cards flutuantes (Performance, Código
+   * limpo, Segurança) saíram em 02/12/2026: o hero ganhou a marca da LZdev em
+   * 3D, que é identidade em vez de mais um mockup genérico com texto miúdo.
    */
-  panelLabel: 'Exemplo demonstrativo',
-
+  dragHint: 'Arraste para girar',
 }
 
 /* -------------------------------------------------------------------------- */
@@ -245,8 +243,10 @@ export const hero = {
 /* -------------------------------------------------------------------------- */
 export const services = {
   title: 'O que a gente desenvolve',
-  subtitle:
-    'Três formatos, um jeito de trabalhar: proposta com escopo fechado, acompanhamento em ambiente de teste e o código entregue no seu nome.',
+  subtitle: 'Três formatos, um jeito de trabalhar: escopo fechado e o código no seu nome.',
+
+  /** Rótulo da linha "para quem é" de cada card — `audience` completa a frase. */
+  idealFor: 'Ideal para',
 
   /**
    * SEM PREÇO E SEM PRAZO, e é regra do site — não descuido.
@@ -260,40 +260,36 @@ export const services = {
    *
    * A trava está em `scripts/check-seo.mjs`: ela varre o HTML publicado e
    * REPROVA o build se um preço ou um prazo reaparecer em qualquer lugar.
+   *
+   * `visual` escolhe a miniatura animada do topo do card (ServiceVisual.jsx):
+   * o card MOSTRA o formato em vez de descrevê-lo. Por isso os textos ficaram
+   * curtos — `what` é uma frase, `audience` completa "Ideal para…" e cada item
+   * de `includes` cabe numa linha.
    */
   items: [
     {
       icon: 'rocket',
+      visual: 'landing',
       name: 'Landing page',
-      what: 'Uma página só, com um objetivo só.',
-      audience: 'Para divulgar um serviço, produto ou campanha.',
-      includes: [
-        'Toda a decisão em uma rolagem',
-        'Caminho curto até o WhatsApp ou formulário',
-        'Pronta para receber tráfego de anúncio',
-      ],
+      what: 'Uma página, um objetivo.',
+      audience: 'divulgar um serviço, produto ou campanha',
+      includes: ['A decisão em uma rolagem', 'Atalho para o WhatsApp', 'Pronta para anúncios'],
     },
     {
       icon: 'globe',
+      visual: 'site',
       name: 'Site institucional',
       what: 'A presença completa da empresa na internet.',
-      audience: 'Para quem precisa ser encontrado e passar credibilidade.',
-      includes: [
-        'Serviços, prova de trabalho e contato',
-        'Estrutura preparada para o Google',
-        'Conteúdo fácil de crescer depois',
-      ],
+      audience: 'ser encontrado e passar credibilidade',
+      includes: ['Serviços, portfólio e contato', 'Estrutura para o Google', 'Fácil de crescer depois'],
     },
     {
       icon: 'blocks',
+      visual: 'system',
       name: 'Sistema web sob medida',
-      what: 'O software que roda a sua operação, feito para o seu processo.',
-      audience: 'Para operação que hoje vive em planilha, papel ou WhatsApp.',
-      includes: [
-        'Login com permissão por perfil',
-        'Cadastros, vendas e relatórios num painel único',
-        'As suas regras, não as de um software de prateleira',
-      ],
+      what: 'O software da sua operação, feito para o seu processo.',
+      audience: 'operação que vive em planilha, papel ou WhatsApp',
+      includes: ['Login com permissão por perfil', 'Cadastros e relatórios num painel', 'As suas regras, não as de prateleira'],
     },
   ],
 
@@ -303,7 +299,7 @@ export const services = {
    * transformariam a página numa fileira de CTAs disputando o mesmo clique.
    */
   closing: {
-    text: 'Não sabe qual formato encaixa no seu caso? Descreva a operação e a gente indica — inclusive se a resposta for o formato mais simples.',
+    text: 'Não sabe qual formato encaixa? Conte como funciona a sua operação e a gente indica.',
     note: 'Atendimento remoto em todo o Brasil, por vídeo, WhatsApp e e-mail.',
   },
 }
@@ -380,8 +376,13 @@ export const projects = {
 /* -------------------------------------------------------------------------- */
 export const tools = {
   title: 'A stack que sustenta cada entrega',
-  subtitle:
-    'Você não precisa entender nada desta lista — escolher certo é o nosso trabalho. Ela está aqui para mostrar que existe critério técnico por trás de cada decisão.',
+  subtitle: 'Escolher a tecnologia certa é o nosso trabalho. Esta é a base de cada entrega.',
+  /**
+   * Dica acima dos painéis: a frase de cada tecnologia aparece sob demanda.
+   * Só aparece onde existe mouse — no celular ela falava de um gesto que a
+   * tela de toque não tem, e o toque no logo se descobre sozinho.
+   */
+  hint: 'Passe o mouse num logo para ver o porquê',
 
   /**
    * Agrupado por camada em vez de uma lista solta: mostra que a stack cobre o
@@ -390,11 +391,11 @@ export const tools = {
    * DOIS NÍVEIS por grupo, e é isso que impede a seção de virar um paredão de
    * logos:
    *
-   *   `items`  · no máximo QUATRO por grupo, cada um com card e descrição. São
+   *   `items`  · QUATRO por grupo: o grid 2×2 de logos de cada painel. São
    *              as escolhas que definem o projeto — o que muda a arquitetura,
-   *              o prazo e a manutenção. Quatro é o número de colunas do grid,
-   *              então todo grupo fecha em UMA linha exata no desktop: nenhuma
-   *              fileira quebrada, nenhum buraco à direita.
+   *              o prazo e a manutenção. O `text` de cada um NÃO fica à vista:
+   *              aparece no rodapé do painel ao passar o mouse, tocar ou focar
+   *              o logo (ver Tools.jsx). Escreva curto — é uma linha.
    *   `extras` · a base que vem junto de qualquer projeto web. Continua listada
    *              (omitir seria esconder parte do trabalho), mas como pastilha de
    *              ícone e nome, sem descrição. HTML, CSS e JavaScript não são uma
@@ -414,10 +415,12 @@ export const tools = {
         { name: 'Bootstrap', icon: 'bootstrap', text: 'Base responsiva madura para telas administrativas.' },
       ],
       extrasLabel: 'Base de todo projeto',
+      /* As pastilhas da base também explicam o que são, no mesmo rodapé do
+         painel: quem não é da área não precisa saber de cor o que é CSS. */
       extras: [
-        { name: 'HTML', icon: 'html' },
-        { name: 'CSS', icon: 'css' },
-        { name: 'JavaScript', icon: 'javascript' },
+        { name: 'HTML', icon: 'html', text: 'A estrutura de toda página: títulos, textos, links e formulários.' },
+        { name: 'CSS', icon: 'css', text: 'O visual: cores, espaçamentos, layout e adaptação a cada tela.' },
+        { name: 'JavaScript', icon: 'javascript', text: 'A interação: menus, formulários e tudo que reage ao clique.' },
       ],
     },
     {
@@ -455,11 +458,11 @@ export const tools = {
  *       cliente. É o "isso é sobre mim" em dois segundos, e vem antes de
  *       qualquer argumento nosso: o visitante chega à lista de prejuízos já
  *       tendo concordado.
- *   2 · COMPARAÇÃO LADO A LADO (`items[].text` × `items[].fix`) · cada prejuízo
- *       aparece junto da saída correspondente, na mesma linha. Era o dispositivo
- *       que faltava: cinco cartões vermelhos empilhados agitavam a dor e paravam
- *       ali, deixando a virada toda para o rodapé da seção. Agora a própria
- *       estrutura entrega a solução, item por item.
+   *   2 · PREJUÍZO E SAÍDA (`items`) · à vista ficam só `title` e
+ *       `consequence`, o que se lê de relance. `text` (a dor) e `fix` (a
+ *       saída) ficam lado a lado dentro de cada linha, num acordeão que abre
+ *       com um clique — a solução continua item por item, sem obrigar
+ *       ninguém a ler dez parágrafos.
  *   3 · FECHAMENTO (`closing`) · a conta que corre todo mês e o próximo passo.
  *
  * O que NÃO entrou: número de pesquisa de mercado. A estatística aumentaria a
@@ -472,8 +475,7 @@ export const tools = {
  */
 export const invisibleCost = {
   title: 'Não ter um site profissional não aparece na conta — mas você paga por ele',
-  subtitle:
-    'Nenhum desses prejuízos vem com aviso ou boleto. Eles acontecem em silêncio, todos os dias, enquanto o cliente decide fechar com outra empresa.',
+  subtitle: 'Nenhum desses prejuízos chega com boleto. Eles acontecem em silêncio, todo dia.',
 
   /**
    * Frases genéricas de situação, não depoimento de cliente real — são o retrato
@@ -492,6 +494,12 @@ export const invisibleCost = {
   columns: {
     now: 'Hoje, sem site',
     after: 'Com o site no ar',
+  },
+
+  /** Rótulos do botão que abre cada prejuízo (o problema e a saída). */
+  toggle: {
+    open: 'Ver a saída',
+    close: 'Fechar',
   },
 
   /**
@@ -550,19 +558,17 @@ export const invisibleCost = {
 /* -------------------------------------------------------------------------- */
 export const why = {
   title: 'Feito certo agora custa menos que refeito depois',
-  subtitle:
-    'Boa parte do que recebemos para manter foi construído às pressas por alguém que não pensou no ano seguinte. Nosso padrão de engenharia existe para você nunca precisar recomeçar.',
-
-  /** Convite a rolar do carrossel — ver `projects.hint`. */
-  hint: 'Arraste para o lado para ver os outros diferenciais',
+  subtitle: 'Nosso padrão de engenharia existe para você nunca precisar recomeçar.',
 
   /**
-   * `image`: ilustração do diferencial, em /public/diferenciais/*.svg.
-   * São vetores desenhados para ESTE site — mesmo grafite do tema, mesma malha
-   * do fundo e o acento categórico na ordem em que o card aparece (azul, ciano,
-   * violeta, ciclando). A imagem mostra a própria promessa do card (a régua de
-   * medida, o medidor no verde, o editor indentado) em vez de decorar.
-   * Vazio → o card volta ao painel só de ícone, sem imagem quebrada.
+   * `art`: a ilustração animada do diferencial, pelo nome em
+   * src/components/sections/why/WhyArt.jsx (antes eram arquivos em
+   * /public/diferenciais; viraram SVG no próprio HTML para animar quando o
+   * diferencial é escolhido). São vetores desenhados para ESTE site — mesmo
+   * grafite do tema, mesma malha do fundo e o acento categórico na ordem em
+   * que o card aparece (azul, ciano, violeta, ciclando). A ilustração mostra a
+   * própria promessa (a régua de medida, o medidor subindo, o editor
+   * indentado) em vez de decorar. Vazio → o painel mostra só o ícone.
    *
    * FOTOGRAFIA FOI TESTADA E RECUSADA (18/08/2026). As sete ilustrações foram
    * trocadas por foto real e a LZdev preferiu voltar ao vetor — o que faz
@@ -576,47 +582,47 @@ export const why = {
     {
       icon: 'ruler',
       title: 'Desenvolvimento sob medida',
-      image: '/diferenciais/sob-medida.svg',
-      text: 'Nada de template adaptado. Mapeamos como a sua operação funciona e construímos as regras e os fluxos em cima disso.',
+      art: 'sob-medida',
+      text: 'Nada de template: as suas regras, o seu fluxo.',
     },
     {
       icon: 'gauge',
       title: 'Performance e velocidade',
-      image: '/diferenciais/performance.svg',
-      text: 'Otimização de carga, consultas e assets. Página lenta perde cliente antes do primeiro clique — e posição no Google.',
+      art: 'performance',
+      text: 'Página rápida segura o cliente.',
     },
     {
       icon: 'palette',
       title: 'Design moderno',
-      image: '/diferenciais/design.svg',
-      text: 'Interface limpa, hierarquia clara e navegação óbvia. Bonito de ver e, mais importante, fácil de usar todo dia.',
+      art: 'design',
+      text: 'Bonito de ver, fácil de usar.',
     },
     {
       icon: 'search',
       title: 'SEO otimizado',
-      image: '/diferenciais/seo.svg',
+      art: 'seo',
       /* Era "Core Web Vitals no verde desde a primeira entrega": um resultado
          de medição de campo, que depende de tráfego real e ninguém garante de
          antemão. Fica o compromisso, não a nota. */
-      text: 'Semântica correta, dados estruturados e carregamento rápido pensados desde a primeira entrega — não como ajuste posterior.',
+      text: 'Pronto para o Google desde a primeira entrega.',
     },
     {
       icon: 'code',
       title: 'Código limpo',
-      image: '/diferenciais/codigo-limpo.svg',
-      text: 'Legível, padronizado e documentado. Qualquer desenvolvedor assume o projeto depois sem precisar reescrever tudo.',
+      art: 'codigo-limpo',
+      text: 'Qualquer dev assume sem reescrever.',
     },
     {
       icon: 'lifebuoy',
       title: 'Suporte contínuo',
-      image: '/diferenciais/suporte.svg',
-      text: 'Entrega não é despedida. Acompanhamos o uso real, corrigimos o que aparecer e evoluímos o produto com o negócio.',
+      art: 'suporte',
+      text: 'Entrega não é despedida.',
     },
     {
       icon: 'devices',
       title: 'Responsividade completa',
-      image: '/diferenciais/responsividade.svg',
-      text: 'Testado de verdade em celular, tablet, notebook e telas grandes. Nada quebra, nada desalinha, nada fica escondido.',
+      art: 'responsividade',
+      text: 'Testado do celular à tela grande.',
     },
   ],
 }
@@ -643,15 +649,16 @@ export const why = {
  */
 export const team = {
   title: 'Você fala direto com quem escreve o código',
-  subtitle:
-    'Sem camada de intermediário e sem atendente repassando recado. Time enxuto, contato direto e responsabilidade sobre o que entregamos.',
+  subtitle: 'Sem intermediário e sem recado repassado: time enxuto, contato direto.',
 
   /**
-   * `photo`: caminho de uma imagem em /public (ex.: '/equipe/enzo.jpg').
+   * `photo`: caminho de um JPEG em /public (retrato vertical, ~3:4). Depois de
+   * trocar uma foto, rode `npm run images` para gerar as versões WebP.
+   * `photoSize`: dimensão real do arquivo, para o <img> reservar o espaço.
    * Vazio → o card usa o avatar de iniciais, mantendo a identidade visual.
-   * `tag`: selo sobre o retrato. `headline`: a linha destacada antes da bio.
+   * `headline`: a única frase do cartão.
    *
-   * `headline` e `bio` falam de RELAÇÃO, não de stack: com quem o cliente vai
+   * `headline` fala de RELAÇÃO, não de stack: com quem o cliente vai
    * falar, em que etapas e até quando. É o único recorte em que os dois cartões
    * podem dizer coisas parecidas sem mentir — porque aqui eles fazem, de fato,
    * a mesma coisa.
@@ -661,10 +668,9 @@ export const team = {
       name: 'Enzo Pontes do Nascimento',
       role: 'Desenvolvedor',
       initials: 'EN',
-      tag: 'Contato direto',
-      photo: '', // opcional: sem foto aprovada, o cartão mostra as iniciais
+      photo: '/equipe/enzo.jpg',
+      photoSize: { width: 1086, height: 1448 },
       headline: 'Você fala com ele do primeiro contato à entrega',
-      bio: 'É a mesma pessoa na conversa inicial, no desenvolvimento e no suporte depois que o site entra no ar — sem recado repassado no meio do caminho.',
       links: {
         github: enzo.github,
         portfolio: enzo.portfolio,
@@ -674,10 +680,9 @@ export const team = {
       name: 'Luis Ricardo Soares',
       role: 'Desenvolvedor',
       initials: 'LS',
-      tag: 'Contato direto',
-      photo: '', // opcional: sem foto aprovada, o cartão mostra as iniciais
+      photo: '/equipe/luis.jpg',
+      photoSize: { width: 1024, height: 1536 },
       headline: 'Do que foi combinado ao site no ar, sem intermediário',
-      bio: 'Acompanha o projeto de ponta a ponta e continua por perto depois da entrega, quando aparece o ajuste que ninguém tinha previsto.',
       links: {
         github: luis.github,
         portfolio: luis.portfolio,
@@ -691,13 +696,25 @@ export const team = {
 /* -------------------------------------------------------------------------- */
 export const faq = {
   title: 'As dúvidas que chegam antes do primeiro contato',
+  subtitle: 'Respostas curtas, direto ao ponto. Se a sua não estiver aqui, é só perguntar.',
   helper: {
+    title: 'Fale com quem desenvolve',
     text: 'Sua dúvida não está aqui? Pergunte direto — resposta rápida, sem compromisso.',
     cta: 'Fazer uma pergunta',
   },
 
+  search: {
+    label: 'Buscar nas dúvidas',
+    placeholder: 'Busque por orçamento, suporte, celular…',
+    results: '{n} de {total} dúvidas',
+    empty: 'Nenhuma dúvida com esse termo — mas a gente responde a sua.',
+    clear: 'Limpar busca',
+  },
+  answerBy: 'LZdev respondeu',
+
   /**
-   * Ordem = ordem de exibição, e a numeração (01, 02, …) sai do índice.
+   * Ordem = ordem de exibição.
+   * `icon`: o ícone da pergunta (nome em primitives/Icon.jsx); EN e ES herdam.
    * `tag`: o assunto da resposta, exibido como selo no fim dela.
    * Respostas curtas de propósito: duas frases resolvem a dúvida e quem quiser
    * detalhe fala com a gente — é esse o próximo passo que a seção quer.
@@ -710,36 +727,43 @@ export const faq = {
      * resposta honesta quando ninguém sabe ainda o escopo.
      */
     {
+      icon: 'briefcase',
       q: 'Como funciona o orçamento?',
       tag: 'Orçamento',
       a: 'A primeira conversa é para entender o que você precisa: o que o site ou o sistema tem de fazer, quem vai usar e o que já existe hoje. Com isso na mão você recebe uma proposta de escopo fechado, e nada muda no meio do caminho sem você aprovar antes.',
     },
     {
+      icon: 'layers',
       q: 'Como funciona do primeiro contato até a entrega?',
       tag: 'Processo',
       a: 'Conversa, proposta com escopo fechado, protótipo aprovado no Figma, desenvolvimento em ambiente de homologação que você acompanha, entrega e suporte. Cada etapa é aprovada antes de a próxima começar.',
     },
     {
+      icon: 'rotate',
       q: 'Posso solicitar alterações?',
       tag: 'Escopo',
       a: 'Pode, e é esperado que aconteça. Os ajustes previstos no escopo entram sem custo extra; o que amplia o escopo original é orçado antes de qualquer execução, então nenhuma fatura surpreende você.',
     },
     {
+      icon: 'devices',
       q: 'O site funciona no celular?',
       tag: 'Responsivo',
       a: 'Sim, e essa é a prioridade — a maior parte dos acessos vem de celular. Todo projeto nasce pensando na tela pequena e é testado de verdade em celular, tablet, notebook e monitor grande.',
     },
     {
+      icon: 'blocks',
       q: 'Desenvolvem sistemas personalizados?',
       tag: 'Sob medida',
       a: 'É exatamente o nosso foco. Nada de template nem de encaixar a sua operação num software de prateleira: mapeamos o seu processo e construímos as regras, permissões e fluxos em cima dele. O código é seu.',
     },
     {
+      icon: 'lifebuoy',
       q: 'Vocês oferecem suporte?',
       tag: 'Suporte',
       a: 'Sim, entrega não é despedida. Cuidamos de correções, atualizações de segurança, performance e novas funcionalidades conforme o negócio evolui — de forma pontual ou em plano mensal.',
     },
     {
+      icon: 'globe',
       q: 'Atendem empresas de fora da região?',
       tag: 'Atendimento',
       a: 'Atendemos todo o Brasil de forma remota: reuniões por vídeo, acompanhamento online e contato por WhatsApp e e-mail. A distância não muda o padrão de entrega nem o tempo de resposta.',
@@ -846,4 +870,113 @@ export const footer = {
       ],
     },
   ],
+  rights: 'Todos os direitos reservados.',
+  madeBy: 'Desenvolvido pela própria LZdev — como todo projeto que entregamos.',
+}
+
+/* -------------------------------------------------------------------------- */
+/*  TEXTOS DE INTERFACE                                                       */
+/*                                                                            */
+/*  Rótulos de botão, mensagens de validação e textos para leitor de tela que */
+/*  moravam fixos dentro dos componentes. Com três idiomas, nenhum texto pode */
+/*  ficar no JSX: o que não está aqui (e nos irmãos site.en.js e site.es.js)  */
+/*  sairia em português na página em inglês.                                  */
+/*                                                                            */
+/*  `{name}`, `{n}`, `{total}`… são trocados por `fill()` (src/i18n).          */
+/* -------------------------------------------------------------------------- */
+export const ui = {
+  skipLink: 'Ir para o conteúdo',
+  newTab: '(abre em nova aba)',
+
+  nav: {
+    label: 'Navegação principal',
+    home: 'LZdev — voltar ao início da página',
+    open: 'Abrir menu de navegação',
+    close: 'Fechar menu de navegação',
+  },
+
+  /** Seletor de idioma do header. `label` nomeia o botão para o leitor de tela. */
+  language: {
+    label: 'Idioma do site: {name}. Trocar idioma',
+    menu: 'Escolha o idioma',
+  },
+
+  carousel: {
+    role: 'carrossel',
+    slide: 'slide',
+    position: '{n} de {total}',
+    prev: 'Item anterior',
+    next: 'Próximo item',
+    goTo: 'Ir para o item {n} de {total}',
+    status: 'Item {n} de {total}',
+    hint: 'Arraste para o lado ou use as setas',
+  },
+
+  projects: {
+    carousel: 'Projetos em destaque',
+    shotAlt: 'Interface do projeto {name}',
+    shotSoon: 'Captura em breve',
+    stack: 'Tecnologias',
+    /** Nome da lista de projetos nos dados estruturados. */
+    schemaName: 'Projetos desenvolvidos pela LZdev',
+  },
+
+
+  team: { photoAlt: 'Foto de {name}', portfolio: 'Portfólio' },
+
+  contact: {
+    form: 'Solicitação de orçamento',
+    optional: '(opcional)',
+    privacy: 'Suas informações são usadas apenas para responder ao seu contato.',
+    /**
+     * `br`: máscara (00) 00000-0000 e DDD obrigatório. Os outros idiomas usam
+     * `intl` — telefone de fora do Brasil não cabe na máscara brasileira, e
+     * travar o campo nela impediria o contato de quem a página em inglês ou
+     * espanhol existe para atender.
+     */
+    phoneFormat: 'br',
+    fields: {
+      name: { label: 'Nome', placeholder: 'Seu nome completo' },
+      company: { label: 'Empresa', placeholder: 'Nome da sua empresa' },
+      phone: { label: 'Telefone', placeholder: '(00) 00000-0000' },
+      email: { label: 'E-mail', placeholder: 'voce@empresa.com.br' },
+      message: {
+        label: 'Descrição do projeto',
+        hint: 'Quanto mais contexto, mais preciso o diagnóstico — mas dá para conversar sem isso.',
+        placeholder:
+          'Ex.: hoje controlamos os pedidos em planilha e perdemos informação toda semana. Precisamos de um sistema onde a equipe registre tudo em um só lugar.',
+      },
+    },
+    errors: {
+      name: 'Informe seu nome completo.',
+      email: 'Informe um e-mail válido.',
+      phone: 'Informe um telefone com DDD.',
+    },
+    /** A mensagem que chega no WhatsApp do time — em negrito do próprio WhatsApp. */
+    message: {
+      title: '*Nova solicitação de projeto — site LZdev*',
+      name: 'Nome',
+      company: 'Empresa',
+      phone: 'Telefone',
+      email: 'E-mail',
+      description: 'Descrição',
+    },
+    whatsappGreeting: 'Olá, {person}! Vim pelo site da LZdev e gostaria de conversar sobre um projeto.',
+  },
+
+  whatsappFab: {
+    message: 'Olá! Vim pelo site da LZdev e gostaria de conversar.',
+    label: 'Conversar pelo WhatsApp (abre em nova aba)',
+    title: 'Conversar pelo WhatsApp',
+  },
+
+  footer: { label: 'Links do rodapé' },
+
+  notFound: {
+    home: 'LZdev — voltar ao início',
+    title: 'Ops! Essa página não existe.',
+    text: 'O endereço pode ter mudado ou estar incompleto. Você pode voltar à página inicial e continuar por lá.',
+    back: 'Voltar para a página inicial',
+    contact: 'Falar com a nossa equipe',
+  },
 }

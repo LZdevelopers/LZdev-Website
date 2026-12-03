@@ -23,91 +23,17 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { absolute, googleSiteVerification, pages, site } from '../src/data/seo.js'
+import { esc, replaceHead } from './lib/seo-head.mjs'
 import { publicDir, repoRoot } from './lib/mark.mjs'
-
-const START = '<!-- SEO:START'
-const END = '<!-- SEO:END -->'
-
-/** Escapa o que vai dentro de um atributo HTML/XML. */
-const esc = (value) =>
-  String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
-const ogImage = absolute(site.ogImage.path)
 
 /* -------------------------------------------------------------------------- */
 /*  1 · index.html — o bloco de <head>                                        */
+/*                                                                            */
+/*  A versão PORTUGUESA, que é a raiz. As de /en e /es saem do mesmo template */
+/*  (scripts/lib/seo-head.mjs) e são escritas pelo prerender no build.         */
 /* -------------------------------------------------------------------------- */
-const head = `<!-- SEO:START — bloco GERADO a partir de src/data/seo.js por \`npm run seo\`,
-         que o \`npm run build\` executa antes de qualquer coisa. Editar aqui
-         funciona até o próximo build, e aí a alteração desaparece sem aviso:
-         o domínio, o title, a description e o Open Graph moram no seo.js. -->
-    <title>${esc(site.title)}</title>
-    <meta
-      name="description"
-      content="${esc(site.description)}"
-    />
-    <meta name="author" content="${esc(site.name)}" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
-    <meta name="theme-color" content="${esc(site.themeColor)}" />
-    <meta name="apple-mobile-web-app-title" content="${esc(site.name)}" />
-    <link rel="canonical" href="${esc(absolute('/'))}" />
-    <link rel="manifest" href="/site.webmanifest" />
-
-    <!-- Open Graph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="${esc(site.locale)}" />
-    <meta property="og:site_name" content="${esc(site.name)}" />
-    <meta property="og:url" content="${esc(absolute('/'))}" />
-    <meta property="og:title" content="${esc(site.ogTitle)}" />
-    <meta
-      property="og:description"
-      content="${esc(site.ogDescription)}"
-    />
-    <meta property="og:image" content="${esc(ogImage)}" />
-    <meta property="og:image:type" content="${esc(site.ogImage.type)}" />
-    <meta property="og:image:width" content="${site.ogImage.width}" />
-    <meta property="og:image:height" content="${site.ogImage.height}" />
-    <meta
-      property="og:image:alt"
-      content="${esc(site.ogImage.alt)}"
-    />
-
-    <!-- X / Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${esc(site.ogTitle)}" />
-    <meta
-      name="twitter:description"
-      content="${esc(site.ogDescription)}"
-    />
-    <meta name="twitter:image" content="${esc(ogImage)}" />
-    <meta
-      name="twitter:image:alt"
-      content="${esc(site.ogImage.alt)}"
-    />
-${
-  googleSiteVerification
-    ? `
-    <!-- Verificação da propriedade no Google Search Console -->
-    <meta name="google-site-verification" content="${esc(googleSiteVerification)}" />`
-    : `
-    <!-- Google Search Console: a tag de verificação entra aqui automaticamente
-         quando \`googleSiteVerification\` deixar de ser null em src/data/seo.js.
-         Nunca preencha com um valor inventado — uma tag falsa não valida nada. -->`
-}
-    ${END}`
-
 const indexPath = join(repoRoot, 'index.html')
-const html = readFileSync(indexPath, 'utf8')
-const from = html.indexOf(START)
-const to = html.indexOf(END)
-if (from === -1 || to === -1) {
-  throw new Error(`index.html perdeu os marcadores ${START} ... ${END} — sem eles não há onde escrever`)
-}
-writeFileSync(
-  indexPath,
-  `${html.slice(0, from)}${head}${html.slice(to + END.length)}`,
-  'utf8'
-)
+writeFileSync(indexPath, replaceHead(readFileSync(indexPath, 'utf8'), 'pt'), 'utf8')
 
 /* -------------------------------------------------------------------------- */
 /*  2 · robots.txt                                                            */
@@ -138,7 +64,10 @@ writeFileSync(join(publicDir, 'robots.txt'), robots, 'utf8')
 /*  3 · sitemap.xml                                                           */
 /* -------------------------------------------------------------------------- */
 /**
- * Só URLs que existem, respondem 200 e devem ser indexadas — hoje, uma.
+ * Só URLs que existem, respondem 200 e devem ser indexadas — hoje, as três
+ * versões de idioma da home (`/`, `/en`, `/es`). A ligação ENTRE elas é feita
+ * pelo hreflang no <head> de cada uma (scripts/lib/seo-head.mjs); repetir os
+ * pares aqui seria uma segunda lista para manter igual à primeira.
  *
  * As seções (#servicos, #projetos, …) NÃO entram: âncora não é URL, e listar
  * `/#servicos` no sitemap faz o Google reportar a mesma página várias vezes,
