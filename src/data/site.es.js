@@ -74,7 +74,6 @@ export const services = {
 export const projects = {
   title: 'Resultados entregados',
   subtitle: 'Lo que ya está publicado — ábrelo y compruébalo en línea.',
-  hint: 'Desliza hacia el lado para ver los demás proyectos',
   items: translate(pt.projects.items, [
     {
       category: 'Plataforma online',
@@ -372,7 +371,6 @@ export const ui = {
     next: 'Elemento siguiente',
     goTo: 'Ir al elemento {n} de {total}',
     status: 'Elemento {n} de {total}',
-    hint: 'Desliza hacia el lado o usa las flechas',
   },
   projects: {
     carousel: 'Proyectos destacados',

@@ -314,13 +314,6 @@ export const projects = {
   subtitle: 'O que já está publicado — abra e confira no ar.',
 
   /**
-   * Convite a rolar, exibido ao lado das setas até o visitante mexer no
-   * carrossel. Sem número no texto de propósito: a lista cresce, e a frase
-   * continuaria prometendo "os 4 projetos".
-   */
-  hint: 'Arraste para o lado para ver os outros projetos',
-
-  /**
    * `image`: caminho de uma imagem em /public (ex.: '/projetos/global-time.png').
    * Enquanto estiver vazio, o card mostra uma moldura de espera com o nome do
    * projeto — nunca uma imagem quebrada. Captura nova: rode `npm run images`.
@@ -347,6 +340,8 @@ export const projects = {
    * quebrado; para o Google, quatro links internos que não levam a nada. Sem
    * URL, o card diz honestamente que a publicação está a caminho.
    */
+  /* A ORDEM É A DO CARROSSEL: o primeiro item é o que aparece na tela ao
+     chegar na seção. O Fileosophy é a prioridade e fica em primeiro. */
   items: [
     {
       name: 'Fileosophy',
@@ -925,7 +920,6 @@ export const ui = {
     next: 'Próximo item',
     goTo: 'Ir para o item {n} de {total}',
     status: 'Item {n} de {total}',
-    hint: 'Arraste para o lado ou use as setas',
   },
 
   projects: {

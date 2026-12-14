@@ -13,24 +13,23 @@ import { Icon } from './Icon'
  * controlado por estado. Isso entrega de graça o swipe no celular, o gesto
  * horizontal do trackpad e o arrasto da barra — e as setas viram apenas mais
  * uma forma de chegar ao mesmo lugar, em vez da única. O índice ativo é lido da
- * posição de rolagem (num rAF), então os pontinhos, o índice e o contador
- * acompanham qualquer uma dessas formas.
+ * posição de rolagem (num rAF), então as bolinhas acompanham qualquer uma
+ * dessas formas.
  *
- * TRÊS CAMADAS DIZEM QUE EXISTE MAIS COISA AO LADO — o problema de um carrossel
- * é o visitante não perceber que há um segundo item:
+ * O SLIDE OCUPA A LARGURA TODA, em qualquer tela: o card é exatamente o mesmo
+ * de quando a seção tinha um item só. Já houve uma "prévia" do card seguinte
+ * (slide mais estreito que a trilha, vizinho esmaecido), mas ela encolhia o
+ * card em foco e deixava um pedaço de outro cortado na lateral.
  *
- *   1 · PRÉVIA · a partir de sm o slide não ocupa a largura toda, então uma
- *       faixa do card seguinte fica sempre à vista. É o sinal mais forte de
- *       todos, porque é o próprio conteúdo aparecendo. Os slides fora do foco
- *       ficam esmaecidos: assim a faixa lateral é lida como "o próximo item", e
- *       não como um card cortado por engano.
- *   2 · ÍNDICE NOMEADO · acima da trilha, os títulos de TODOS os itens. Quem
- *       chega vê a lista inteira sem rolar nada, sabe quantos são e pula direto
- *       para o que interessa. É o que responde "o que tem aqui?" de relance.
- *   3 · CONVITE · enquanto ninguém tocou no carrossel, a seta "próximo" recebe
- *       destaque e um empurrãozinho de 3px, ao lado de uma frase curta. Na
- *       primeira interação — clique, tecla, swipe ou arrasto — os dois somem:
- *       a dica cumpriu a função e não fica piscando para sempre.
+ * O QUE DIZ QUE EXISTE MAIS COISA AO LADO é a barra de baixo, centralizada:
+ *
+ *   · BOLINHAS · uma por item, logo abaixo do card, em todas as telas: dizem
+ *     quantos itens existem e em qual o visitante está, e cada uma é um atalho
+ *     direto para o seu item.
+ *   · SETAS · anterior e próximo, lado a lado, abaixo das bolinhas. Enquanto
+ *     ninguém tocou no carrossel, a seta "próximo" recebe destaque e um
+ *     empurrãozinho de 3px; na primeira interação — clique, tecla, swipe ou
+ *     arrasto — o destaque some.
  *
  * Teclado: ← e → navegam quando o foco está dentro do carrossel; o conteúdo de
  * cada slide continua tabulável na ordem natural.
@@ -40,25 +39,23 @@ import { Icon } from './Icon'
  * @param {string} props.label Nome do carrossel para leitor de tela.
  * @param {(item: any, i: number) => React.ReactNode} props.renderSlide
  * @param {(item: any, i: number) => string} props.slideKey
- * @param {string} [props.hint] Frase do convite a rolar.
  */
 export function Carousel({
   items,
   label,
   renderSlide,
   slideKey,
-  hint,
   className = '',
 }) {
   const trackRef = useRef(null)
   const [index, setIndex] = useState(0)
-  // Só o PRIMEIRO contato importa: é ele que apaga o convite. Depois disso o
-  // visitante já sabe que a trilha rola, e insistir viraria ruído.
+  // Só o PRIMEIRO contato importa: é ele que apaga o destaque da seta
+  // "próximo". Depois disso o visitante já sabe que a trilha rola, e insistir
+  // viraria ruído.
   const [interacted, setInteracted] = useState(false)
   const total = items.length
   const { ui } = useContent()
   const copy = ui.carousel
-  const hintText = hint ?? copy.hint
 
   const goTo = useCallback(
     (target) => {
@@ -68,10 +65,9 @@ export function Carousel({
       if (!slide) return
       setInteracted(true)
       const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      // Alvo CENTRALIZADO, não a borda esquerda do slide: com a prévia lateral o
-      // slide é mais estreito que a trilha, e mandar a borda para o zero deixaria
-      // o navegador corrigindo a posição depois do scroll (o card chega e dá um
-      // pulinho). A conta é a mesma que o `snap-center` faria.
+      // Alvo CENTRALIZADO, a mesma conta que o `snap-center` faz: se a borda do
+      // slide e a da trilha divergirem por um pixel de arredondamento, o
+      // navegador não corrige a posição depois do scroll (sem "pulinho").
       const centered = slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2
       track.scrollTo({ left: Math.max(0, centered), behavior: smooth ? 'smooth' : 'auto' })
     },
@@ -103,7 +99,7 @@ export function Carousel({
 
     const onScroll = () => {
       // Swipe e arrasto da barra não passam por `goTo`, e são interação como
-      // qualquer outra — o convite tem de sumir neles também.
+      // qualquer outra — o destaque tem de sumir neles também.
       setInteracted(true)
       if (!frame) frame = requestAnimationFrame(read)
     }
@@ -122,10 +118,9 @@ export function Carousel({
     goTo(index + (event.key === 'ArrowRight' ? 1 : -1))
   }
 
-  /* Um item só não é carrossel: sem setas que não vão a lugar nenhum, sem um
-     pontinho solitário, sem convite a "ver os outros" e sem a faixa vazia à
-     direita que existe para mostrar o card seguinte. O item ocupa a largura
-     toda. (Os hooks acima rodam igual — o efeito sai cedo sem a trilha.) */
+  /* Um item só não é carrossel: sem setas que não vão a lugar nenhum e sem
+     uma bolinha solitária. (Os hooks acima rodam igual — o efeito sai cedo sem
+     a trilha.) */
   if (total <= 1) return <div className={className}>{total ? renderSlide(items[0], 0) : null}</div>
 
   const atStart = index === 0
@@ -139,9 +134,12 @@ export function Carousel({
       onKeyDown={onKeyDown}
       className={`relative ${className}`}
     >
+      {/* `-mx-0.5` + `px-0.5` no slide: a trilha recorta tudo o que passa da
+          sua caixa (`overflow-x` corta os dois eixos), e os 2px de folga
+          devolvem a borda do card sem mudar a largura dele na tela. */}
       <div
         ref={trackRef}
-        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        className="no-scrollbar -mx-0.5 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
       >
         {items.map((item, i) => (
           <div
@@ -149,23 +147,42 @@ export function Carousel({
             role="group"
             aria-roledescription={copy.slide}
             aria-label={fill(copy.position, { n: i + 1, total })}
-            /* A largura menor que 100% (a partir de sm) é o que deixa a faixa
-               do card seguinte à vista. `snap-center` cuida do resto: o
-               navegador centraliza o slide e recorta os vizinhos sozinho. */
-            className={`w-full shrink-0 snap-center px-0.5 transition-opacity duration-500 ease-[var(--ease-out-soft)] sm:w-[calc(100%-3rem)] sm:px-1.5 lg:w-[calc(100%-4rem)] ${
-              i === index ? 'opacity-100' : 'opacity-100 sm:opacity-45'
-            }`}
+            className="w-full shrink-0 snap-center px-0.5"
           >
             {renderSlide(item, i)}
           </div>
         ))}
       </div>
 
-      {/* Barra de controle: setas, convite/pontinhos e contador. Fica ABAIXO do
-          card em vez de sobreposta — num card grande as setas laterais cobririam
-          justamente o conteúdo que o carrossel existe para mostrar. */}
-      <div className="mt-5 flex items-center justify-between gap-4">
-        <div className="flex shrink-0 items-center gap-2">
+      {/* Barra de controle ABAIXO do card, e não sobreposta: num card grande as
+          setas laterais cobririam justamente o conteúdo que o carrossel existe
+          para mostrar. Bolinhas primeiro, setas logo abaixo delas, tudo centralizado. */}
+      <div className="mt-5 flex flex-col items-center gap-2">
+        {/* Bolinhas. O PONTO continua com 8px, mas a área clicável é o botão
+            inteiro (28px de altura com o padding): um alvo de 8px é impossível
+            de acertar com o dedo (o mínimo confortável da WCAG é 24px). */}
+        <ul className="flex flex-wrap items-center justify-center">
+          {items.map((item, i) => (
+            <li key={slideKey(item, i)}>
+              <button
+                type="button"
+                onClick={() => goTo(i)}
+                aria-label={fill(copy.goTo, { n: i + 1, total })}
+                aria-current={i === index}
+                className="group grid size-7 place-items-center"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`block size-2 rounded-full transition-[background-color,transform] duration-400 ease-[var(--ease-out-soft)] ${
+                    i === index ? 'scale-125 bg-ink' : 'bg-white/25 group-hover:bg-white/50'
+                  }`}
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center gap-3">
           <CarouselButton
             direction="prev"
             disabled={atStart}
@@ -177,58 +194,15 @@ export function Carousel({
             disabled={atEnd}
             onClick={() => goTo(index + 1)}
             label={copy.next}
-            /* O destaque extra existe até o primeiro contato e some junto com a
-               frase — depois disso as duas setas voltam a pesar igual. */
+            /* O destaque extra existe até o primeiro contato — depois disso as
+               duas setas voltam a pesar igual. */
             emphasis={!interacted && !atEnd}
           />
         </div>
 
-        {/* Convite (desktop) e pontinhos (celular) ocupam o MESMO vão, então a
-            barra tem a mesma altura nos dois casos. O convite continua no lugar
-            depois de sumir (só a opacidade cai): nada salta na tela. */}
-        {hintText ? (
-          <p
-            aria-hidden="true"
-            className={`pointer-events-none hidden flex-1 items-center gap-2 text-xs text-faint transition-opacity duration-500 sm:flex ${
-              interacted ? 'opacity-0' : 'opacity-100'
-            }`}
-          >
-            <Icon name="arrowRight" size={13} className="shrink-0 animate-nudge-x" />
-            {hintText}
-          </p>
-        ) : (
-          <span className="hidden flex-1 sm:block" />
-        )}
-
-        {/* Pontinhos do celular. O TRAÇO continua com 6px de altura, mas a área
-            clicável é o botão inteiro: 28px de altura com o padding, porque um
-            alvo de 6px é impossível de acertar com o dedo (o mínimo confortável
-            da WCAG é 24px) e errar aqui significa não ver o resto da lista. */}
-        <ul className="flex flex-1 flex-wrap items-center justify-center gap-0.5 sm:hidden">
-          {items.map((item, i) => (
-            <li key={slideKey(item, i)}>
-              <button
-                type="button"
-                onClick={() => goTo(i)}
-                aria-label={fill(copy.goTo, { n: i + 1, total })}
-                aria-current={i === index}
-                className="group grid h-7 place-items-center px-2.5"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`block h-1.5 rounded-full transition-[width,background-color] duration-400 ease-[var(--ease-out-soft)] ${
-                    i === index ? 'w-7 bg-ink' : 'w-1.5 bg-white/25 group-hover:bg-white/50'
-                  }`}
-                />
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        {/* O contador "01 / 04" saiu da tela, mas o ANÚNCIO ficou: sem ele, as
-            setas viram dois botões sem nenhum retorno audível para quem navega
-            por leitor de tela. Agora a mesma informação existe só para quem
-            precisa dela, em `sr-only` com `aria-live`. */}
+        {/* Sem contador visível, o ANÚNCIO fica: sem ele, as setas viram dois
+            botões sem nenhum retorno audível para quem navega por leitor de
+            tela. */}
         <p className="sr-only" aria-live="polite">
           {fill(copy.status, { n: index + 1, total })}
         </p>
@@ -246,9 +220,8 @@ export function Carousel({
  * mesma seção, e a numeração dava a entender que os projetos seguem uma ordem
  * que eles não seguem.
  *
- * O que continua dizendo que há mais coisa ao lado: a PRÉVIA do card seguinte
- * (o slide não ocupa a largura toda a partir de sm), as SETAS, os PONTINHOS no
- * celular e a FRASE de convite. Quatro sinais, nenhum deles numerado.
+ * O que continua dizendo que há mais coisa ao lado: as BOLINHAS e as SETAS,
+ * centralizadas abaixo do card. Nenhum dos dois é numerado.
  */
 
 /**

@@ -168,7 +168,6 @@ export function Projects() {
           items={projects.items}
           label={ui.projects.carousel}
           slideKey={(project) => project.name}
-          hint={projects.hint}
           renderSlide={(project) => <ProjectSlide project={project} />}
         />
       </Reveal>

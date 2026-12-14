@@ -82,7 +82,6 @@ export const services = {
 export const projects = {
   title: 'Work delivered',
   subtitle: 'What is already live — open it and see for yourself.',
-  hint: 'Swipe sideways to see the other projects',
   items: translate(pt.projects.items, [
     {
       category: 'Online platform',
@@ -380,7 +379,6 @@ export const ui = {
     next: 'Next item',
     goTo: 'Go to item {n} of {total}',
     status: 'Item {n} of {total}',
-    hint: 'Swipe sideways or use the arrows',
   },
   projects: {
     carousel: 'Featured projects',
