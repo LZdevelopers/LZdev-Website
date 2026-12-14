@@ -77,8 +77,12 @@ export const projects = {
   hint: 'Desliza hacia el lado para ver los demás proyectos',
   items: translate(pt.projects.items, [
     {
+      category: 'Plataforma online',
+      text: 'Fileosophy reúne más de 70 herramientas para convertir, comprimir y editar videos, audios, imágenes, PDF y documentos. Casi todo funciona en el navegador: gratis, sin registro y sin enviar tus archivos a nadie.',
+    },
+    {
       category: 'Herramienta online',
-      text: 'Global Time es una aplicación web para consultar horarios y usar cronómetro y temporizador, con una interfaz moderna, responsiva e intuitiva.',
+      text: 'Global Time muestra la hora exacta sincronizada con tu zona horaria y reúne cronómetro, temporizador, calendario, husos horarios y clima, en 13 idiomas, con una interfaz moderna, responsiva e intuitiva.',
     },
   ]),
   cta: 'Abrir el sitio en línea',

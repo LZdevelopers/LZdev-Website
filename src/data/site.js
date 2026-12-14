@@ -326,9 +326,13 @@ export const projects = {
    * projeto — nunca uma imagem quebrada. Captura nova: rode `npm run images`.
    *
    * `shot`: a dimensão REAL do arquivo, só para o navegador reservar o espaço
-   * antes da imagem chegar. Cada captura tem a sua proporção (a do Global Time
-   * é 1,44) e a moldura recorta com `object-cover`, então cravar um tamanho
-   * único no componente descreveria errado qualquer captura diferente.
+   * antes da imagem chegar. A moldura recorta com `object-cover`, então
+   * cravar um tamanho único no componente descreveria errado qualquer captura
+   * diferente.
+   *
+   * Padrão das capturas (14/12/2026): print de tela cheia (~1910×930), recorte
+   * da coluna central com o cabeçalho inteiro do site, sem o rodapé nem os
+   * cantos de baixo, salvo em 1280×862 (proporção 1,485).
    *
    * Kimori Korean Food e Tio Preto Barbearia saíram em 21/10/2026: as
    * aplicações deixaram de responder ("Application not found") e o portfólio
@@ -345,14 +349,26 @@ export const projects = {
    */
   items: [
     {
+      name: 'Fileosophy',
+      category: 'Plataforma online',
+      /* Recorte de 1380×929 do print de 1909×929 (do logo ao botão de tema),
+         reduzido para 1280×862. */
+      image: '/projetos/fileosophy.png',
+      shot: { width: 1280, height: 862 },
+      text: 'Fileosophy reúne mais de 70 ferramentas para converter, comprimir e editar vídeos, áudios, imagens, PDFs e documentos. Quase tudo roda no navegador: gratuito, sem cadastro e sem enviar seus arquivos para ninguém.',
+      /* Sem logo na seção de tecnologias, "WebAssembly" vira um chip neutro. */
+      stack: ['React', 'Tailwind CSS', 'Node.js', 'WebAssembly'],
+      url: 'https://fileosophy.lzdev.com.br',
+    },
+    {
       name: 'Global Time',
       category: 'Ferramenta online',
-      /* Recorte da coluna central do print de 1904×946: os cantos de baixo
+      /* Recorte da coluna central do print de 1918×924: os cantos de baixo
          ("Próximo feriado" e "Todas as ferramentas") apareciam cortados pela
          metade na moldura, e o rodapé só somava altura vazia. */
       image: '/projetos/global-time.png',
-      shot: { width: 1280, height: 890 },
-      text: 'Global Time é uma aplicação web para consultar horários, utilizar cronômetro e temporizador, com uma interface moderna, responsiva e intuitiva.',
+      shot: { width: 1280, height: 862 },
+      text: 'Global Time mostra a hora certa sincronizada no seu fuso e reúne cronômetro, temporizador, calendário, fusos horários e clima, em 13 idiomas, com uma interface moderna, responsiva e intuitiva.',
       stack: ['HTML', 'CSS', 'JavaScript'],
       url: 'https://global-time.lzdev.com.br',
     },

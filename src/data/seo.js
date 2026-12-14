@@ -158,7 +158,7 @@ export const googleSiteVerification = null
  * Mudou src/data/site.en.js ou site.es.js? Atualize o lastmod da versão.
  */
 export const pages = [
-  { path: '/', lastmod: '2026-12-03' },
-  { path: '/en', lastmod: '2026-12-03' },
-  { path: '/es', lastmod: '2026-12-03' },
+  { path: '/', lastmod: '2026-12-14' },
+  { path: '/en', lastmod: '2026-12-14' },
+  { path: '/es', lastmod: '2026-12-14' },
 ]

@@ -85,8 +85,12 @@ export const projects = {
   hint: 'Swipe sideways to see the other projects',
   items: translate(pt.projects.items, [
     {
+      category: 'Online platform',
+      text: 'Fileosophy brings together more than 70 tools to convert, compress and edit videos, audio, images, PDFs and documents. Almost everything runs in the browser: free, no sign-up, and your files are never uploaded anywhere.',
+    },
+    {
       category: 'Online tool',
-      text: 'Global Time is a web app for checking world times and using a stopwatch and timer, with a modern, responsive and intuitive interface.',
+      text: 'Global Time shows the exact time synced to your time zone, plus a stopwatch, timer, calendar, world clocks and weather, in 13 languages, with a modern, responsive and intuitive interface.',
     },
   ]),
   cta: 'Open the live site',

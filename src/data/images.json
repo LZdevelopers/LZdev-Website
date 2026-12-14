@@ -1,4 +1,18 @@
 {
+  "/projetos/fileosophy.png": [
+    {
+      "src": "/projetos/fileosophy-640.webp",
+      "width": 640
+    },
+    {
+      "src": "/projetos/fileosophy-960.webp",
+      "width": 960
+    },
+    {
+      "src": "/projetos/fileosophy-1280.webp",
+      "width": 1280
+    }
+  ],
   "/projetos/global-time.png": [
     {
       "src": "/projetos/global-time-640.webp",
