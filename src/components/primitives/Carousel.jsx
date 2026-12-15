@@ -21,15 +21,24 @@ import { Icon } from './Icon'
  * (slide mais estreito que a trilha, vizinho esmaecido), mas ela encolhia o
  * card em foco e deixava um pedaço de outro cortado na lateral.
  *
- * O QUE DIZ QUE EXISTE MAIS COISA AO LADO é a barra de baixo, centralizada:
+ * O QUE DIZ QUE EXISTE MAIS COISA AO LADO:
  *
- *   · BOLINHAS · uma por item, logo abaixo do card, em todas as telas: dizem
- *     quantos itens existem e em qual o visitante está, e cada uma é um atalho
- *     direto para o seu item.
- *   · SETAS · anterior e próximo, lado a lado, abaixo das bolinhas. Enquanto
- *     ninguém tocou no carrossel, a seta "próximo" recebe destaque e um
- *     empurrãozinho de 3px; na primeira interação — clique, tecla, swipe ou
- *     arrasto — o destaque some.
+ *   · SETAS · anterior e próximo. A partir de lg ficam NAS LATERAIS do card,
+ *     centralizadas na altura dele. Com a página na largura máxima (≥ 1360px)
+ *     o conjunto se estende para o respiro lateral da página e o card mantém a
+ *     largura de sempre; entre lg e 1360px não há respiro suficiente e o card
+ *     cede 68px de cada lado. No celular não cabe seta ao lado do card (ela
+ *     roubaria um quarto da largura): as duas descem para as pontas da linha
+ *     das bolinhas. Enquanto ninguém tocou no carrossel, a seta "próximo"
+ *     recebe destaque e um empurrãozinho de 3px; na primeira interação —
+ *     clique, tecla, swipe ou arrasto — o destaque some.
+ *   · BOLINHAS · uma por item, centralizadas logo abaixo do card, em todas as
+ *     telas: dizem quantos itens existem e em qual o visitante está, e cada
+ *     uma é um atalho direto para o seu item.
+ *
+ * As quatro peças vivem num grid só, de três colunas, e só mudam de célula
+ * entre o celular e o desktop — nada é renderizado duas vezes, e a ordem de
+ * tabulação (anterior, card, próximo, bolinhas) é a mesma em toda tela.
  *
  * Teclado: ← e → navegam quando o foco está dentro do carrossel; o conteúdo de
  * cada slide continua tabulável na ordem natural.
@@ -134,34 +143,58 @@ export function Carousel({
       onKeyDown={onKeyDown}
       className={`relative ${className}`}
     >
-      {/* `-mx-0.5` + `px-0.5` no slide: a trilha recorta tudo o que passa da
-          sua caixa (`overflow-x` corta os dois eixos), e os 2px de folga
-          devolvem a borda do card sem mudar a largura dele na tela. */}
-      <div
-        ref={trackRef}
-        className="no-scrollbar -mx-0.5 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
-      >
-        {items.map((item, i) => (
-          <div
-            key={slideKey(item, i)}
-            role="group"
-            aria-roledescription={copy.slide}
-            aria-label={fill(copy.position, { n: i + 1, total })}
-            className="w-full shrink-0 snap-center px-0.5"
-          >
-            {renderSlide(item, i)}
-          </div>
-        ))}
-      </div>
+      {/* Grid de 3 colunas (seta · conteúdo · seta).
+            celular: linha 1 = trilha nas 3 colunas; linha 2 = ← · bolinhas · →
+            lg+:     linha 1 = ← · trilha · →;        linha 2 = bolinhas no meio
+          `min-[1360px]:-mx-17` = seta (48px) + vão (20px): a partir daí o
+          respiro lateral da página comporta as setas e o card volta à largura
+          inteira do container. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 lg:gap-x-5 lg:gap-y-5 min-[1360px]:-mx-17">
+        <div className="col-start-1 row-start-2 lg:row-start-1">
+          <CarouselButton
+            direction="prev"
+            disabled={atStart}
+            onClick={() => goTo(index - 1)}
+            label={copy.prev}
+          />
+        </div>
 
-      {/* Barra de controle ABAIXO do card, e não sobreposta: num card grande as
-          setas laterais cobririam justamente o conteúdo que o carrossel existe
-          para mostrar. Bolinhas primeiro, setas logo abaixo delas, tudo centralizado. */}
-      <div className="mt-5 flex flex-col items-center gap-2">
+        {/* `-mx-0.5` + `px-0.5` no slide: a trilha recorta tudo o que passa
+            da sua caixa (`overflow-x` corta os dois eixos), e os 2px de folga
+            devolvem a borda do card sem mudar a largura dele na tela. */}
+        <div
+          ref={trackRef}
+          className="no-scrollbar col-span-3 row-start-1 -mx-0.5 flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain lg:col-span-1 lg:col-start-2"
+        >
+          {items.map((item, i) => (
+            <div
+              key={slideKey(item, i)}
+              role="group"
+              aria-roledescription={copy.slide}
+              aria-label={fill(copy.position, { n: i + 1, total })}
+              className="w-full shrink-0 snap-center px-0.5"
+            >
+              {renderSlide(item, i)}
+            </div>
+          ))}
+        </div>
+
+        <div className="col-start-3 row-start-2 lg:row-start-1">
+          <CarouselButton
+            direction="next"
+            disabled={atEnd}
+            onClick={() => goTo(index + 1)}
+            label={copy.next}
+            /* O destaque extra existe até o primeiro contato — depois disso as
+               duas setas voltam a pesar igual. */
+            emphasis={!interacted && !atEnd}
+          />
+        </div>
+
         {/* Bolinhas. O PONTO continua com 8px, mas a área clicável é o botão
-            inteiro (28px de altura com o padding): um alvo de 8px é impossível
-            de acertar com o dedo (o mínimo confortável da WCAG é 24px). */}
-        <ul className="flex flex-wrap items-center justify-center">
+            inteiro (28px com o padding): um alvo de 8px é impossível de acertar
+            com o dedo (o mínimo confortável da WCAG é 24px). */}
+        <ul className="col-start-2 row-start-2 flex flex-wrap items-center justify-center">
           {items.map((item, i) => (
             <li key={slideKey(item, i)}>
               <button
@@ -181,24 +214,6 @@ export function Carousel({
             </li>
           ))}
         </ul>
-
-        <div className="flex items-center gap-3">
-          <CarouselButton
-            direction="prev"
-            disabled={atStart}
-            onClick={() => goTo(index - 1)}
-            label={copy.prev}
-          />
-          <CarouselButton
-            direction="next"
-            disabled={atEnd}
-            onClick={() => goTo(index + 1)}
-            label={copy.next}
-            /* O destaque extra existe até o primeiro contato — depois disso as
-               duas setas voltam a pesar igual. */
-            emphasis={!interacted && !atEnd}
-          />
-        </div>
 
         {/* Sem contador visível, o ANÚNCIO fica: sem ele, as setas viram dois
             botões sem nenhum retorno audível para quem navega por leitor de
@@ -220,14 +235,15 @@ export function Carousel({
  * mesma seção, e a numeração dava a entender que os projetos seguem uma ordem
  * que eles não seguem.
  *
- * O que continua dizendo que há mais coisa ao lado: as BOLINHAS e as SETAS,
- * centralizadas abaixo do card. Nenhum dos dois é numerado.
+ * O que continua dizendo que há mais coisa ao lado: as SETAS nas laterais do
+ * card e as BOLINHAS abaixo dele. Nenhum dos dois é numerado.
  */
 
 /**
  * Seta de navegação do carrossel.
  *
- * O botão é a 44px (o alvo mínimo confortável para o dedo), com borda e fundo
+ * O botão tem 44px (o alvo mínimo confortável para o dedo; 48px a partir de lg,
+ * onde fica sozinho na lateral de um card grande), com borda e fundo
  * mais claros que o padrão dos controles secundários do site: numa página em que
  * a rolagem lateral é a única forma de ver o resto do conteúdo, a seta não pode
  * ser o elemento mais discreto da seção. `emphasis` sobe um degrau — halo
@@ -241,7 +257,7 @@ function CarouselButton({ direction, disabled, onClick, label, emphasis = false 
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`group grid size-11 place-items-center rounded-full border text-ink transition-[background-color,border-color,box-shadow,transform,opacity] duration-300 ease-[var(--ease-out-soft)] hover:border-brand/50 hover:bg-white/14 active:scale-95 disabled:pointer-events-none disabled:opacity-25 desktop:hover:scale-110 ${
+      className={`group grid size-11 shrink-0 place-items-center lg:size-12 rounded-full border text-ink transition-[background-color,border-color,box-shadow,transform,opacity] duration-300 ease-[var(--ease-out-soft)] hover:border-brand/50 hover:bg-white/14 active:scale-95 disabled:pointer-events-none disabled:opacity-25 desktop:hover:scale-110 ${
         emphasis
           ? 'border-white/40 bg-white/12 shadow-[0_0_0_4px_rgb(255_255_255/0.05)]'
           : 'border-white/20 bg-white/[0.06]'

@@ -130,13 +130,17 @@ function ProjectSlide({ project }) {
           </ul>
         </div>
 
-        <div className="mt-auto pt-7">
+        {/* Site no ar e repositório lado a lado (quebram de linha no celular
+            estreito). Os dois abrem em outra aba e dizem isso a quem ouve. */}
+        <div className="mt-auto flex flex-wrap items-center gap-3 pt-7">
           {live ? (
             <Button
               href={project.url}
               target="_blank"
               rel="noopener noreferrer"
-              variant="outline"
+              /* Placa branca: abrir o projeto no ar é a ação principal do card;
+                 o repositório fica em contorno, um degrau abaixo. */
+              variant="primary"
               icon="arrowUpRight"
             >
               {/* O rótulo avisa que abre fora: o ícone diagonal diz isso para
@@ -150,6 +154,20 @@ function ProjectSlide({ project }) {
               {projects.soon}
             </p>
           )}
+
+          {project.repo ? (
+            <Button
+              href={project.repo}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="outline"
+              icon="github"
+              iconPosition="left"
+            >
+              {projects.repoCta}
+              <span className="sr-only"> {ui.newTab}</span>
+            </Button>
+          ) : null}
         </div>
       </div>
     </article>

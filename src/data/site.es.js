@@ -85,6 +85,7 @@ export const projects = {
     },
   ]),
   cta: 'Abrir el sitio en línea',
+  repoCta: 'Ver el repositorio',
   soon: 'Publicación próximamente',
 }
 

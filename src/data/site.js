@@ -339,6 +339,10 @@ export const projects = {
    * recarrega a própria página e volta ao topo. Para o visitante é um botão
    * quebrado; para o Google, quatro links internos que não levam a nada. Sem
    * URL, o card diz honestamente que a publicação está a caminho.
+   *
+   * `repo`: endereço do repositório PÚBLICO no GitHub. Vazio esconde o botão
+   * "Acessar o repositório" — repositório privado não entra aqui, porque o
+   * visitante cairia num 404 do GitHub.
    */
   /* A ORDEM É A DO CARROSSEL: o primeiro item é o que aparece na tela ao
      chegar na seção. O Fileosophy é a prioridade e fica em primeiro. */
@@ -354,6 +358,7 @@ export const projects = {
       /* Sem logo na seção de tecnologias, "WebAssembly" vira um chip neutro. */
       stack: ['React', 'Tailwind CSS', 'Node.js', 'WebAssembly'],
       url: 'https://fileosophy.lzdev.com.br',
+      repo: 'https://github.com/LZdevelopers/Fileosophy',
     },
     {
       name: 'Global Time',
@@ -366,6 +371,7 @@ export const projects = {
       text: 'Global Time mostra a hora certa sincronizada no seu fuso e reúne cronômetro, temporizador, calendário, fusos horários e clima, em 13 idiomas, com uma interface moderna, responsiva e intuitiva.',
       stack: ['HTML', 'CSS', 'JavaScript'],
       url: 'https://global-time.lzdev.com.br',
+      repo: 'https://github.com/LZdevelopers/Global-Time',
     },
   ],
   /**
@@ -375,6 +381,7 @@ export const projects = {
    * de um botão que não leva a nada.
    */
   cta: 'Abrir o site no ar',
+  repoCta: 'Acessar o repositório',
   soon: 'Publicação em breve',
 }
 

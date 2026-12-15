@@ -93,6 +93,7 @@ export const projects = {
     },
   ]),
   cta: 'Open the live site',
+  repoCta: 'View the repository',
   soon: 'Coming soon',
 }
 
