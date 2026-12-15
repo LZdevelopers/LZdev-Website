@@ -33,6 +33,7 @@
  *     serviço que a página não mostra é exatamente o que o Google trata como
  *     marcação enganosa — se um serviço novo entrar, ele entra AQUI primeiro.
  */
+import { projectItems } from './portfolio.js'
 
 /* -------------------------------------------------------------------------- */
 /*  PERFIS DO TIME                                                            */
@@ -314,66 +315,29 @@ export const projects = {
   subtitle: 'O que já está publicado — abra e confira no ar.',
 
   /**
-   * `image`: caminho de uma imagem em /public (ex.: '/projetos/global-time.png').
-   * Enquanto estiver vazio, o card mostra uma moldura de espera com o nome do
-   * projeto — nunca uma imagem quebrada. Captura nova: rode `npm run images`.
+   * OS PROJETOS VÊM DO GITHUB, não daqui: cada repositório público da
+   * LZdevelopers com o tópico `lzdev-portfolio` e um `portfolio.json` vira um
+   * card, e o workflow "Atualizar portfólio" (Actions → Run workflow) tira o
+   * print do site no ar e publica. Passo a passo: docs/PORTFOLIO.md.
    *
-   * `shot`: a dimensão REAL do arquivo, só para o navegador reservar o espaço
-   * antes da imagem chegar. A moldura recorta com `object-cover`, então
-   * cravar um tamanho único no componente descreveria errado qualquer captura
-   * diferente.
+   * O que o card faz com cada campo:
+   *   · `image` vazio → moldura de espera com o nome, nunca imagem quebrada.
+   *     A moldura recorta a partir do TOPO (ver ProjectShot).
+   *   · `shot` → dimensão real do print, para reservar o espaço antes dele
+   *     chegar (o padrão é 1280×862, mas um print próprio pode variar).
+   *   · `url` vazio → sem botão "Abrir o site no ar"; o card mostra o selo
+   *     "Publicação em breve". Os quatro cards antigos apontavam para `#`, um
+   *     link que recarrega a página — para o visitante, um botão quebrado.
+   *   · `repo` → botão "Acessar o repositório". Só repositório PÚBLICO entra
+   *     na sincronização, então ele nunca leva a um 404 do GitHub.
    *
-   * Padrão das capturas (14/12/2026): print de tela cheia (~1910×930), recorte
-   * da coluna central com o cabeçalho inteiro do site, sem o rodapé nem os
-   * cantos de baixo, salvo em 1280×862 (proporção 1,485).
+   * A ordem é a do carrossel (`ordem` no portfolio.json): o primeiro é o que
+   * aparece ao chegar na seção.
    *
    * Kimori Korean Food e Tio Preto Barbearia saíram em 21/10/2026: as
-   * aplicações deixaram de responder ("Application not found") e o portfólio
-   * só mostra o que abre de verdade.
-   *
-   * A moldura recorta a partir do TOPO (ver ProjectShot): numa captura nova,
-   * deixe o cabeçalho do site no alto e nada importante nos cantos de baixo.
-   *
-   * `url`: endereço público do projeto no ar. VAZIO ESCONDE O BOTÃO, e é por
-   * isso que ele existe assim: os quatro cards apontavam para `#`, um link que
-   * recarrega a própria página e volta ao topo. Para o visitante é um botão
-   * quebrado; para o Google, quatro links internos que não levam a nada. Sem
-   * URL, o card diz honestamente que a publicação está a caminho.
-   *
-   * `repo`: endereço do repositório PÚBLICO no GitHub. Vazio esconde o botão
-   * "Acessar o repositório" — repositório privado não entra aqui, porque o
-   * visitante cairia num 404 do GitHub.
+   * aplicações deixaram de responder e o portfólio só mostra o que abre.
    */
-  /* A ORDEM É A DO CARROSSEL: o primeiro item é o que aparece na tela ao
-     chegar na seção. O Fileosophy é a prioridade e fica em primeiro. */
-  items: [
-    {
-      name: 'Fileosophy',
-      category: 'Plataforma online',
-      /* Recorte de 1380×929 do print de 1909×929 (do logo ao botão de tema),
-         reduzido para 1280×862. */
-      image: '/projetos/fileosophy.png',
-      shot: { width: 1280, height: 862 },
-      text: 'Fileosophy reúne mais de 70 ferramentas para converter, comprimir e editar vídeos, áudios, imagens, PDFs e documentos. Quase tudo roda no navegador: gratuito, sem cadastro e sem enviar seus arquivos para ninguém.',
-      /* Sem logo na seção de tecnologias, "WebAssembly" vira um chip neutro. */
-      stack: ['React', 'Tailwind CSS', 'Node.js', 'WebAssembly'],
-      url: 'https://fileosophy.lzdev.com.br',
-      repo: 'https://github.com/LZdevelopers/Fileosophy',
-    },
-    {
-      name: 'Global Time',
-      category: 'Ferramenta online',
-      /* Recorte da coluna central do print de 1918×924: os cantos de baixo
-         ("Próximo feriado" e "Todas as ferramentas") apareciam cortados pela
-         metade na moldura, e o rodapé só somava altura vazia. */
-      image: '/projetos/global-time.png',
-      shot: { width: 1280, height: 862 },
-      text: 'Global Time mostra a hora certa sincronizada no seu fuso e reúne cronômetro, temporizador, calendário, fusos horários e clima, em 13 idiomas, com uma interface moderna, responsiva e intuitiva.',
-      stack: ['HTML', 'CSS', 'JavaScript'],
-      url: 'https://global-time.lzdev.com.br',
-      repo: 'https://github.com/LZdevelopers/Global-Time',
-    },
-  ],
+  items: projectItems('pt'),
   /**
    * `cta` diz o que o clique faz: abre o projeto REAL, no ar, em outra aba —
    * "Visualizar projeto" podia ser um modal, uma galeria ou nada. `soon` é o

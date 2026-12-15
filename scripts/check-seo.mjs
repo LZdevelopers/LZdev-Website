@@ -407,21 +407,28 @@ if (existsSync(join(dist, 'sitemap.xml'))) {
   note(`sitemap: ${locs.length} URL(s), todas publicadas, autocanônicas e indexáveis — ${locs.join(', ')}`)
 }
 
-/* lastmod esquecido: o conteúdo (src/data/site.js) mudou num commit DEPOIS da
-   data declarada no sitemap. Só aviso, e só onde há histórico do git — no
-   build da Vercel o .git não existe, e a verificação é pulada em silêncio. */
-const CONTENT_FILES = { pt: 'src/data/site.js', en: 'src/data/site.en.js', es: 'src/data/site.es.js' }
+/* lastmod esquecido: o conteúdo (src/data/site.js, ou os projetos que vêm do
+   GitHub em portfolio.generated.js) mudou num commit DEPOIS da data declarada
+   no sitemap. Só aviso, e só onde há histórico do git — no build da Vercel o
+   .git não existe, e a verificação é pulada em silêncio. */
+const PORTFOLIO_FILE = 'src/data/portfolio.generated.js'
+const CONTENT_FILES = {
+  pt: ['src/data/site.js', PORTFOLIO_FILE],
+  en: ['src/data/site.en.js', PORTFOLIO_FILE],
+  es: ['src/data/site.es.js', PORTFOLIO_FILE],
+}
 for (const locale of LOCALES) {
   try {
     const page = pages.find((item) => item.path === localizePath('/', locale.code))
-    const source = CONTENT_FILES[locale.code]
-    const changed = execFileSync('git', ['log', '-1', '--format=%cs', '--', source], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
-    if (page && changed && changed > page.lastmod) {
-      warn(`${source} mudou em ${changed}, depois do lastmod de ${page.path} (${page.lastmod}) — atualize \`pages\` em src/data/seo.js.`)
+    for (const source of CONTENT_FILES[locale.code]) {
+      const changed = execFileSync('git', ['log', '-1', '--format=%cs', '--', source], {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim()
+      if (page && changed && changed > page.lastmod) {
+        warn(`${source} mudou em ${changed}, depois do lastmod de ${page.path} (${page.lastmod}) — atualize \`pages\` em src/data/seo.js.`)
+      }
     }
   } catch {
     /* sem git: nada a comparar */

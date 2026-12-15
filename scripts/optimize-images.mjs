@@ -28,11 +28,12 @@
  * uma imagem mudar.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { projects, team } from '../src/data/site.js'
+import { findBrowser } from './lib/browser.mjs'
 import { publicDir, repoRoot } from './lib/mark.mjs'
 
 /**
@@ -52,25 +53,7 @@ const SOURCES = [
 /** Qualidade do WebP: acima disso o arquivo cresce sem ganho visível. */
 const QUALITY = 0.82
 
-const CANDIDATES = [
-  process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-  '/usr/bin/microsoft-edge',
-].filter(Boolean)
-
-const browser = CANDIDATES.find((path) => existsSync(path))
-if (!browser) {
-  console.error('Nenhum Chrome/Edge encontrado. Instale um deles ou defina CHROME_PATH com o caminho do executável.')
-  process.exit(1)
-}
+const browser = findBrowser()
 
 /**
  * Página que codifica UM arquivo. O resultado volta pelo próprio DOM: o Chrome

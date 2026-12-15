@@ -11,6 +11,7 @@
  * site.en.js).
  */
 import * as pt from './site.js'
+import { projectItems } from './portfolio.js'
 
 /** Funde a tradução com o item português de mesma posição — ver site.en.js. */
 const translate = (items, texts) => items.map((item, i) => ({ ...item, ...texts[i] }))
@@ -74,16 +75,9 @@ export const services = {
 export const projects = {
   title: 'Resultados entregados',
   subtitle: 'Lo que ya está publicado — ábrelo y compruébalo en línea.',
-  items: translate(pt.projects.items, [
-    {
-      category: 'Plataforma online',
-      text: 'Fileosophy reúne más de 70 herramientas para convertir, comprimir y editar videos, audios, imágenes, PDF y documentos. Casi todo funciona en el navegador: gratis, sin registro y sin enviar tus archivos a nadie.',
-    },
-    {
-      category: 'Herramienta online',
-      text: 'Global Time muestra la hora exacta sincronizada con tu zona horaria y reúne cronómetro, temporizador, calendario, husos horarios y clima, en 13 idiomas, con una interfaz moderna, responsiva e intuitiva.',
-    },
-  ]),
+  /* Categoria e descrição vêm traduzidas do portfolio.json de cada
+     repositório (ver src/data/portfolio.js). */
+  items: projectItems('es'),
   cta: 'Abrir el sitio en línea',
   repoCta: 'Ver el repositorio',
   soon: 'Publicación próximamente',

@@ -1,0 +1,65 @@
+# Atualiza a seção "Projetos" a partir do GitHub da LZdevelopers.
+#
+# SÓ RODA QUANDO ALGUÉM MANDA: Actions → "Atualizar portfólio" → Run workflow.
+# Não há agendamento nem gatilho de push, de propósito — o site não muda
+# sozinho. Passo a passo e formato do portfolio.json: docs/PORTFOLIO.md.
+name: Atualizar portfólio
+
+on:
+  workflow_dispatch:
+    inputs:
+      prints:
+        description: 'Prints: "novos" (só projeto sem print), "todos", ou repositórios separados por vírgula (ex.: fileosophy)'
+        required: true
+        default: novos
+
+permissions:
+  contents: write
+
+# Duas execuções ao mesmo tempo disputariam o mesmo commit.
+concurrency:
+  group: portfolio
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Lê os repositórios com o tópico lzdev-portfolio, tira os prints pedidos
+      # e escreve src/data/portfolio.generated.js. Com um portfolio.json
+      # quebrado, falha aqui e nada é publicado.
+      - name: Sincronizar projetos
+        run: npm run portfolio
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PORTFOLIO_PRINTS: ${{ inputs.prints }}
+
+      - name: Gerar WebP dos prints
+        run: npm run images
+
+      # O mesmo build da Vercel, com a revisão automática: se reprovar aqui,
+      # o commit não acontece e o site no ar continua como está.
+      - name: Build e revisão
+        run: npm run build
+
+      - name: Publicar
+        run: |
+          git add src/data/portfolio.generated.js src/data/images.json src/data/seo.js public/sitemap.xml public/projetos
+          if git diff --cached --quiet; then
+            echo "Nada mudou no portfólio."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Portfólio atualizado pelo GitHub (prints: ${{ inputs.prints }})"
+          git push

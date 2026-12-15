@@ -15,6 +15,7 @@
     "og": "node scripts/generate-og.mjs",
     "fonts": "node scripts/copy-fonts.mjs",
     "images": "node scripts/optimize-images.mjs",
+    "portfolio": "node scripts/sync-portfolio.mjs",
     "assets": "npm run icons && npm run og && npm run fonts"
   },
   "dependencies": {

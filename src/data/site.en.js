@@ -11,6 +11,7 @@
  * três idiomas, e nenhum deles fica com um link velho.
  */
 import * as pt from './site.js'
+import { projectItems } from './portfolio.js'
 
 /**
  * Funde a tradução com o item português de MESMA POSIÇÃO: o que a tradução
@@ -82,16 +83,9 @@ export const services = {
 export const projects = {
   title: 'Work delivered',
   subtitle: 'What is already live — open it and see for yourself.',
-  items: translate(pt.projects.items, [
-    {
-      category: 'Online platform',
-      text: 'Fileosophy brings together more than 70 tools to convert, compress and edit videos, audio, images, PDFs and documents. Almost everything runs in the browser: free, no sign-up, and your files are never uploaded anywhere.',
-    },
-    {
-      category: 'Online tool',
-      text: 'Global Time shows the exact time synced to your time zone, plus a stopwatch, timer, calendar, world clocks and weather, in 13 languages, with a modern, responsive and intuitive interface.',
-    },
-  ]),
+  /* Categoria e descrição vêm traduzidas do portfolio.json de cada
+     repositório (ver src/data/portfolio.js). */
+  items: projectItems('en'),
   cta: 'Open the live site',
   repoCta: 'View the repository',
   soon: 'Coming soon',
