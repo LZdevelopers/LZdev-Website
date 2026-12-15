@@ -1,50 +1,59 @@
-# Portfólio: projetos que vêm do GitHub
+# Portfólio: o `projetos.json`
 
-A seção **Projetos** do site não é editada no código. Ela é montada a partir dos
-repositórios da organização [LZdevelopers](https://github.com/LZdevelopers), e
-só muda quando alguém roda o workflow **Atualizar portfólio**.
+A seção **Projetos** do site sai de um arquivo só, o
+[`projetos.json`](../projetos.json), na raiz deste repositório.
 
-## Colocar um projeto no site
+- **Quais projetos aparecem:** só os que estão listados no arquivo.
+- **Ordem:** a mesma do arquivo. O primeiro é o card que aparece ao chegar na
+  seção.
+- **Textos e tags:** os que estão escritos no arquivo.
+- **Botões:** "Abrir o site no ar" leva ao campo `site`, e "Acessar o
+  repositório" leva ao campo `repositorio`.
 
-1. No repositório do projeto, crie um `portfolio.json` na raiz da branch
-   principal (modelo abaixo).
-2. Na página do repositório no GitHub, clique na engrenagem ao lado de
-   **About** e adicione o tópico **`lzdev-portfolio`**. O repositório precisa
-   ser **público**.
-3. No repositório do site: **Actions → Atualizar portfólio → Run workflow**.
-   Deixe `novos` no campo *Prints* e confirme.
+Nada é lido dos repositórios dos projetos. A automação só abre o endereço do
+`site` de cada um para tirar o print.
 
-Em 2 ou 3 minutos o workflow tira o print do site no ar, gera as imagens, roda o
-build com a revisão automática e faz o commit. A Vercel publica esse commit
-como qualquer outro.
+## Mudar texto, ordem, tags ou links
 
-## Tirar um projeto do site
+1. Abra o [`projetos.json` no GitHub](https://github.com/LZdevelopers/LZdev-Website/edit/main/projetos.json).
+2. Edite e clique em **Commit changes**.
 
-Remova o tópico `lzdev-portfolio` do repositório e rode o workflow. O card e as
-imagens dele saem juntos.
+A Vercel publica em seguida, como qualquer outro commit. Não é preciso rodar o
+workflow, porque os prints continuam os mesmos.
 
-## Mudar um texto, a ordem ou a stack
+## Colocar um projeto novo
 
-Edite o `portfolio.json` do projeto e rode o workflow com `novos`. Os textos
-mudam e os prints continuam os mesmos.
+1. No `projetos.json`, copie o bloco de um projeto (de `{` até `}`), cole na
+   posição em que ele deve aparecer e troque os textos. Os blocos são separados
+   por vírgula.
+2. Faça o commit.
+3. Em **[Actions → Atualizar portfólio](https://github.com/LZdevelopers/LZdev-Website/actions/workflows/portfolio.yml)**,
+   clique em **Run workflow**, deixe `novos` e confirme.
+
+Entre o passo 2 e o 3, o card já aparece no site com uma moldura com o nome do
+projeto no lugar do print. Em 2 ou 3 minutos o workflow tira o print, gera as
+imagens, roda o build com a revisão automática e faz o commit, que a Vercel
+publica.
+
+## Tirar um projeto
+
+Apague o bloco dele do `projetos.json` e faça o commit. O card sai na hora. Na
+próxima vez que o workflow rodar, o print dele também é apagado.
 
 ## Refazer um print
 
-Rode o workflow com o nome do repositório no campo *Prints* (por exemplo,
-`fileosophy` ou `global-time,fileosophy`). Com `todos`, refaz o print de todos os
-projetos.
+Em **Run workflow**, escreva no campo *Prints* o nome do projeto em minúsculas e
+com hífen no lugar do espaço (por exemplo, `fileosophy` ou `global-time`). Para
+mais de um, separe por vírgula. Com `todos`, refaz o print de todos.
 
-**Nenhum print muda sozinho.** Com `novos`, só o projeto que ainda não tem print
-ganha um.
+**Nenhum print muda sozinho.** O workflow só roda quando alguém clica, e com
+`novos` só o projeto que ainda não tem print ganha um.
 
-## O `portfolio.json`
+## Os campos
 
 ```json
 {
   "nome": "Fileosophy",
-  "ordem": 1,
-  "site": "https://fileosophy.lzdev.com.br",
-  "stack": ["React", "Tailwind CSS", "Node.js", "WebAssembly"],
   "categoria": {
     "pt": "Plataforma online",
     "en": "Online platform",
@@ -54,46 +63,49 @@ ganha um.
     "pt": "Fileosophy reúne mais de 70 ferramentas para…",
     "en": "Fileosophy brings together more than 70 tools to…",
     "es": "Fileosophy reúne más de 70 herramientas para…"
-  }
+  },
+  "tags": ["React", "Tailwind CSS", "Node.js", "WebAssembly"],
+  "site": "https://fileosophy.lzdev.com.br",
+  "repositorio": "https://github.com/LZdevelopers/Fileosophy"
 }
 ```
 
 | Campo | Obrigatório | O que faz |
 |---|---|---|
-| `nome` | não | Título do card. Sem ele, vale o nome do repositório. |
-| `ordem` | não | Posição no carrossel: `1` é o card que aparece primeiro. Sem `ordem`, o projeto vai para o fim. |
-| `site` | sim, se não houver `print` | Endereço público, com `https://`. É dele que sai o print, e é para ele que o botão "Abrir o site no ar" leva. Sem `site`, o card mostra "Publicação em breve". |
-| `stack` | sim | Tecnologias, na ordem dos chips. Os nomes iguais aos da seção Tecnologias (`React`, `Tailwind CSS`, `Node.js`, `HTML`, `CSS`, `JavaScript`, `TypeScript`, `PHP`, `Laravel`, `MySQL`…) ganham logo e cor; os outros aparecem como chip neutro. |
+| `nome` | sim | O título do card. Também dá nome ao print (`Global Time` → `global-time.png`), então não repita nomes. |
 | `categoria` | sim | O rótulo acima do título, em `pt`, `en` e `es`. |
 | `descricao` | sim | O texto do card, em `pt`, `en` e `es`. Duas ou três frases. Sem preço, prazo ou número sem comprovação: o build reprova (ver o README, "Regras de conteúdo"). |
-| `print` | não | Caminho de uma imagem **no repositório** (ex.: `docs/preview.png`) para usar no lugar do print automático. |
+| `tags` | sim | As tecnologias, na ordem dos chips. Os nomes iguais aos da seção Tecnologias (`React`, `Tailwind CSS`, `Node.js`, `HTML`, `CSS`, `JavaScript`, `TypeScript`, `PHP`, `Laravel`, `MySQL`…) ganham logo e cor; os outros aparecem como chip neutro. |
+| `site` | não | O endereço público, com `https://`. É de onde sai o print. Sem ele, o card mostra "Publicação em breve". |
+| `repositorio` | não | O link do botão "Acessar o repositório". Sem ele, o botão some. Use só repositório **público**. |
+| `print` | não | O endereço de uma imagem (`https://…`) para usar no lugar do print automático. Um print de tela cheia recebe o mesmo recorte. |
 
-O botão **Acessar o repositório** sai sozinho, com o endereço do repositório.
+### Se algo estiver errado no arquivo
 
-Se um `portfolio.json` estiver com erro (JSON inválido, texto faltando num
-idioma, `site` sem `https://`), o workflow falha, lista o problema e **não
-publica nada**. O site continua como estava.
+Se faltar uma vírgula, um texto em algum idioma, ou um link vier sem
+`https://`, **o build reprova e a Vercel mantém a versão anterior no ar**. O
+erro aparece no log do deploy, dizendo qual projeto e qual campo. O workflow
+também recusa o arquivo com erro e não tira nenhum print.
 
 ## Como é o print automático
 
-O workflow abre o site numa tela de 1910×929 (Full HD menos a barra do
-navegador), em português, tema escuro, fuso de Brasília e com movimento reduzido,
-para nenhuma animação de entrada sair pela metade. Depois de 5 segundos, ele
-recorta a coluna central de 1380×929, do logo aos botões do cabeçalho, e reduz
-para 1280×862. É o mesmo padrão das capturas feitas à mão.
+O site abre numa tela de 1910×929 (Full HD menos a barra do navegador), em
+português, tema escuro, fuso de Brasília e com movimento reduzido, para nenhuma
+animação de entrada sair pela metade. Depois de 5 segundos, a automação recorta
+a coluna central de 1380×929, do logo aos botões do cabeçalho, e reduz para
+1280×862. É o mesmo padrão das capturas feitas à mão.
 
 O print mostra o site como ele está naquele momento. Hora, clima e localização
 saem da máquina do GitHub, que fica fora do Brasil, então um widget de clima
-pode mostrar outra cidade. Quando o print automático não ficar bom, ponha uma
-imagem no repositório e aponte o campo `print` para ela. Um print de tela cheia
-recebe o mesmo recorte.
+pode mostrar outra cidade. Quando o print automático não ficar bom, use o campo
+`print`.
 
 ## Rodar no próprio computador
 
 ```bash
 npm run portfolio                          # mesmo que o workflow com "novos"
 PORTFOLIO_PRINTS=todos npm run portfolio   # refaz todos os prints
-npm run images                             # WebP dos prints
+npm run images                             # WebP dos prints (sem isso o card não usa o print)
 ```
 
 Precisa de Chrome ou Edge instalado. O commit, nesse caso, é por sua conta.
@@ -102,8 +114,8 @@ Precisa de Chrome ou Edge instalado. O commit, nesse caso, é por sua conta.
 
 | Arquivo | Papel |
 |---|---|
-| `.github/workflows/portfolio.yml` | O workflow manual (`workflow_dispatch`). |
-| `scripts/sync-portfolio.mjs` | Lê o GitHub, valida os `portfolio.json`, tira os prints e escreve os dados. |
+| `projetos.json` | Os projetos. É o único arquivo que se edita. |
+| `.github/workflows/portfolio.yml` | O workflow manual (`workflow_dispatch`) dos prints. |
+| `scripts/sync-portfolio.mjs` | Valida o `projetos.json`, tira os prints e apaga os que sobraram. |
 | `scripts/lib/browser.mjs` | Abre o Chrome sem dependência (DevTools Protocol). |
-| `src/data/portfolio.generated.js` | Os projetos. **Gerado, não edite à mão.** |
-| `src/data/portfolio.js` | Entrega os projetos já no idioma de cada página. |
+| `src/data/portfolio.js` | Lê o `projetos.json`, valida e entrega os projetos no idioma de cada página. |

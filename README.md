@@ -71,7 +71,7 @@ npm run icons       # regera os ícones da marca a partir de brand/logo.png
 npm run og          # regera a imagem de compartilhamento (og-cover.png)
 npm run fonts       # copia as fontes de node_modules para public/fonts
 npm run images      # gera os WebP das capturas e das fotos da equipe (precisa de Chrome ou Edge)
-npm run portfolio   # traz os projetos do GitHub e tira os prints (ver docs/PORTFOLIO.md)
+npm run portfolio   # tira os prints dos projetos do projetos.json (ver docs/PORTFOLIO.md)
 npm run assets      # icons + og + fonts de uma vez
 ```
 
@@ -97,7 +97,7 @@ ar.
 | Quero mudar… | Arquivo |
 |---|---|
 | Qualquer texto, lista, link, serviço ou pergunta do FAQ | `src/data/site.js` (e as traduções, ver [Idiomas](#idiomas)) |
-| Os projetos do portfólio (entrar, sair, texto, ordem, print) | o `portfolio.json` de cada repositório da LZdevelopers + o workflow **Atualizar portfólio**, ver [`docs/PORTFOLIO.md`](docs/PORTFOLIO.md) |
+| Os projetos do portfólio (entrar, sair, texto, ordem, tags, links) | `projetos.json`, na raiz; os prints saem do workflow **Atualizar portfólio**, ver [`docs/PORTFOLIO.md`](docs/PORTFOLIO.md) |
 | `title`, `description`, Open Graph, domínio, URLs do sitemap | `src/data/seo.js` |
 | E-mail, WhatsApp e redes de cada pessoa | objetos `enzo` e `luis` no topo de `src/data/site.js` |
 | A ordem das seções | `src/App.jsx` |
@@ -339,7 +339,8 @@ preencha esse campo com um valor inventado.
 ```
 brand/logo.png               arte original da marca (fonte dos ícones, NÃO publicada)
 docs/SEO-PRODUCAO.md         produção: domínio, Vercel, Search Console, verificações
-docs/PORTFOLIO.md            projetos vindos do GitHub: portfolio.json e o workflow manual
+projetos.json                os projetos do portfólio (o único arquivo que se edita para isso)
+docs/PORTFOLIO.md            como editar o projetos.json e rodar o workflow dos prints
 .github/workflows/           portfolio.yml, o "Atualizar portfólio" (só roda manualmente)
 vercel.json                  cabeçalhos de segurança e cache, barra final, redirects
 public/
@@ -354,7 +355,7 @@ scripts/
 ├─ lib/seo-head.mjs          o <head> de cada idioma (canonical, hreflang, OG)
 ├─ lib/png.mjs, lib/mark.mjs codec de PNG e recorte da marca, sem dependências
 ├─ lib/browser.mjs           Chrome/Edge headless pelo DevTools Protocol, sem dependências
-├─ sync-portfolio.mjs        projetos do GitHub (tópico lzdev-portfolio) e os prints
+├─ sync-portfolio.mjs        prints dos projetos do projetos.json
 ├─ generate-*.mjs            ícones, og-cover, SEO
 ├─ prerender.mjs             renderiza os três idiomas e todas as rotas de seção
 ├─ check-seo.mjs             revisão automática do build
@@ -363,8 +364,7 @@ src/
 ├─ data/
 │  ├─ site.js                conteúdo em português (fonte das formas)
 │  ├─ site.en.js, site.es.js traduções
-│  ├─ portfolio.generated.js os projetos, GERADOS por `npm run portfolio`
-│  ├─ portfolio.js           os projetos no idioma de cada página
+│  ├─ portfolio.js           lê e valida o projetos.json, no idioma de cada página
 │  └─ seo.js                 metadados, domínio e metadados por idioma
 ├─ i18n/
 │  ├─ locales.js             lista de idiomas e funções de rota (sem React)

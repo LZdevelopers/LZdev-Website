@@ -17,7 +17,7 @@
  * navegadores na máquina (ou apontar `CHROME_PATH` para ele).
  *
  * Saídas:
- *   · public/projetos/<nome>-<largura>.webp   (de `projects.items[].image`, PNG)
+ *   · public/projetos/<nome>-<largura>.webp   (o print de cada projeto do projetos.json)
  *   · public/equipe/<nome>-<largura>.webp     (de `team.members[].photo`, JPEG)
  *   · src/data/images.json  → o mapa original → variantes que os cards leem
  *
@@ -28,11 +28,12 @@
  * uma imagem mudar.
  */
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { projects, team } from '../src/data/site.js'
+import { projectList, shotPath } from '../src/data/portfolio.js'
+import { team } from '../src/data/site.js'
 import { findBrowser } from './lib/browser.mjs'
 import { publicDir, repoRoot } from './lib/mark.mjs'
 
@@ -46,7 +47,13 @@ import { publicDir, repoRoot } from './lib/mark.mjs'
  *     do topo do card no celular (≈320–400px × 2–3, até ~1000).
  */
 const SOURCES = [
-  ...projects.items.filter((p) => p.image?.endsWith('.png')).map((p) => ({ file: p.image, widths: [640, 960, 1280] })),
+  /* Pelo projetos.json e não por `projects.items`: o card só usa o print
+     DEPOIS que ele tem entrada no images.json, então um print novo ainda não
+     aparece em `items` — é este script que o coloca lá. */
+  ...projectList
+    .map(shotPath)
+    .filter((file) => existsSync(join(publicDir, file)))
+    .map((file) => ({ file, widths: [640, 960, 1280] })),
   ...team.members.filter((m) => /\.jpe?g$/.test(m.photo ?? '')).map((m) => ({ file: m.photo, widths: [480, 800, 1024] })),
 ]
 

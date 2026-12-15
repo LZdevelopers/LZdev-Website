@@ -75,8 +75,8 @@ export const services = {
 export const projects = {
   title: 'Resultados entregados',
   subtitle: 'Lo que ya está publicado — ábrelo y compruébalo en línea.',
-  /* Categoria e descrição vêm traduzidas do portfolio.json de cada
-     repositório (ver src/data/portfolio.js). */
+  /* Categoria e descrição vêm traduzidas do projetos.json (ver
+     src/data/portfolio.js). */
   items: projectItems('es'),
   cta: 'Abrir el sitio en línea',
   repoCta: 'Ver el repositorio',

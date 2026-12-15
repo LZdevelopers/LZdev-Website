@@ -315,24 +315,19 @@ export const projects = {
   subtitle: 'O que já está publicado — abra e confira no ar.',
 
   /**
-   * OS PROJETOS VÊM DO GITHUB, não daqui: cada repositório público da
-   * LZdevelopers com o tópico `lzdev-portfolio` e um `portfolio.json` vira um
-   * card, e o workflow "Atualizar portfólio" (Actions → Run workflow) tira o
-   * print do site no ar e publica. Passo a passo: docs/PORTFOLIO.md.
+   * OS PROJETOS NÃO MORAM AQUI: saem do `projetos.json`, na raiz do
+   * repositório (ver src/data/portfolio.js e docs/PORTFOLIO.md). Só aparece o
+   * que está listado lá, na ordem de lá; o print é tirado pelo workflow manual
+   * "Atualizar portfólio".
    *
    * O que o card faz com cada campo:
-   *   · `image` vazio → moldura de espera com o nome, nunca imagem quebrada.
+   *   · sem print ainda → moldura de espera com o nome, nunca imagem quebrada.
    *     A moldura recorta a partir do TOPO (ver ProjectShot).
-   *   · `shot` → dimensão real do print, para reservar o espaço antes dele
-   *     chegar (o padrão é 1280×862, mas um print próprio pode variar).
-   *   · `url` vazio → sem botão "Abrir o site no ar"; o card mostra o selo
+   *   · `site` vazio → sem botão "Abrir o site no ar"; o card mostra o selo
    *     "Publicação em breve". Os quatro cards antigos apontavam para `#`, um
    *     link que recarrega a página — para o visitante, um botão quebrado.
-   *   · `repo` → botão "Acessar o repositório". Só repositório PÚBLICO entra
-   *     na sincronização, então ele nunca leva a um 404 do GitHub.
-   *
-   * A ordem é a do carrossel (`ordem` no portfolio.json): o primeiro é o que
-   * aparece ao chegar na seção.
+   *   · `repositorio` vazio → sem botão "Acessar o repositório". Ponha só
+   *     repositório PÚBLICO, ou o visitante cai num 404 do GitHub.
    *
    * Kimori Korean Food e Tio Preto Barbearia saíram em 21/10/2026: as
    * aplicações deixaram de responder e o portfólio só mostra o que abre.

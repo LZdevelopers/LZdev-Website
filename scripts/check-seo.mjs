@@ -26,6 +26,7 @@ import { join } from 'node:path'
 import { SITE_URL, absolute, pageMeta, pages, site } from '../src/data/seo.js'
 import { LOCALES, localizePath } from '../src/i18n/locales.js'
 import { ROUTES, routeLocale } from '../src/lib/anchors.js'
+import { validateProjects } from '../src/data/portfolio.js'
 import { iconLinks, iconProblems, imageInfo, largestSide } from './lib/favicon.mjs'
 import { repoRoot } from './lib/mark.mjs'
 
@@ -407,11 +408,10 @@ if (existsSync(join(dist, 'sitemap.xml'))) {
   note(`sitemap: ${locs.length} URL(s), todas publicadas, autocanônicas e indexáveis — ${locs.join(', ')}`)
 }
 
-/* lastmod esquecido: o conteúdo (src/data/site.js, ou os projetos que vêm do
-   GitHub em portfolio.generated.js) mudou num commit DEPOIS da data declarada
-   no sitemap. Só aviso, e só onde há histórico do git — no build da Vercel o
+/* lastmod esquecido: o conteúdo (src/data/site.js, ou os projetos do
+   projetos.json) mudou num commit DEPOIS da data declarada no sitemap. Só aviso, e só onde há histórico do git — no build da Vercel o
    .git não existe, e a verificação é pulada em silêncio. */
-const PORTFOLIO_FILE = 'src/data/portfolio.generated.js'
+const PORTFOLIO_FILE = 'projetos.json'
 const CONTENT_FILES = {
   pt: ['src/data/site.js', PORTFOLIO_FILE],
   en: ['src/data/site.en.js', PORTFOLIO_FILE],
@@ -782,6 +782,13 @@ for (const locale of LOCALES) {
 /*  não leva o marcador — senão o aviso vira ruído permanente e ninguém mais  */
 /*  o lê quando aparecer uma falta de verdade.                                */
 /* -------------------------------------------------------------------------- */
+/* projetos.json: é editado pelo site do GitHub, sem passar pelo editor de
+   código — então é aqui que um texto faltando num idioma ou um link sem
+   https:// reprova o deploy, em vez de publicar um card pela metade. */
+const projectProblems = validateProjects()
+for (const problem of projectProblems) fail(problem)
+if (!projectProblems.length) note('projetos.json: todos os projetos com nome, categoria e descrição nos 3 idiomas, tags e links válidos')
+
 const pendings = []
 const siteData = readFileSync(join(repoRoot, 'src', 'data', 'site.js'), 'utf8')
 for (const [, comment] of siteData.matchAll(/\/\/\s*FALTA:?\s*([^\n]*)/g)) pendings.push(comment.trim())

@@ -83,8 +83,8 @@ export const services = {
 export const projects = {
   title: 'Work delivered',
   subtitle: 'What is already live — open it and see for yourself.',
-  /* Categoria e descrição vêm traduzidas do portfolio.json de cada
-     repositório (ver src/data/portfolio.js). */
+  /* Categoria e descrição vêm traduzidas do projetos.json (ver
+     src/data/portfolio.js). */
   items: projectItems('en'),
   cta: 'Open the live site',
   repoCta: 'View the repository',
