@@ -18,8 +18,12 @@ import optimized from './images.json' with { type: 'json' }
 
 export const LOCALES = ['pt', 'en', 'es']
 
-/** Todo print sai do workflow no mesmo tamanho (ver scripts/sync-portfolio.mjs). */
-export const SHOT = { width: 1280, height: 862 }
+/**
+ * Todo print sai do workflow no mesmo tamanho (ver scripts/sync-portfolio.mjs):
+ * a tela INTEIRA de um monitor Full HD (1920×960), reduzida. A moldura do card
+ * usa a mesma proporção 2:1, então nada do print é cortado.
+ */
+export const SHOT = { width: 1600, height: 800 }
 
 export const projectList = projetos
 

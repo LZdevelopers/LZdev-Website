@@ -42,7 +42,8 @@ import { publicDir, repoRoot } from './lib/mark.mjs'
  * original — ampliar só aumentaria o arquivo.
  *
  *   · Capturas: a moldura do card de projeto no celular comum (≈320px × 2), no
- *     celular denso e no tablet (≈320px × 3) e no desktop (≈560px × 2).
+ *     celular denso e no tablet (≈320px × 3) e no desktop (≈680px × 2, daí
+ *     os 1600).
  *   · Retratos: a coluna da foto no desktop (224px × 2 ≈ 480) e a faixa larga
  *     do topo do card no celular (≈320–400px × 2–3, até ~1000).
  */
@@ -53,7 +54,7 @@ const SOURCES = [
   ...projectList
     .map(shotPath)
     .filter((file) => existsSync(join(publicDir, file)))
-    .map((file) => ({ file, widths: [640, 960, 1280] })),
+    .map((file) => ({ file, widths: [640, 960, 1280, 1600] })),
   ...team.members.filter((m) => /\.jpe?g$/.test(m.photo ?? '')).map((m) => ({ file: m.photo, widths: [480, 800, 1024] })),
 ]
 

@@ -11,7 +11,7 @@
  * passo a passo: docs/PORTFOLIO.md.
  *
  * O QUE ESTE SCRIPT ESCREVE:
- *   · public/projetos/<nome-do-projeto>.png   o print (1280×862)
+ *   · public/projetos/<nome-do-projeto>.png   o print (1600×800)
  *   · src/data/seo.js                         lastmod de /, /en e /es, se o
  *                                             projetos.json mudou depois dele
  * Os WebP saem depois, com `npm run images` (o workflow encadeia os dois), e é
@@ -21,12 +21,13 @@
  * só o projeto que ainda não tem print ganha um; os outros ficam como estão.
  * `todos` refaz todos; nomes separados por vírgula refazem só esses.
  *
- * PRINT — COMO: a página abre numa tela de 1910×929 (Full HD com a barra do
+ * PRINT — COMO: a página abre numa tela de 1920×960 (Full HD com a barra do
  * navegador), em português, tema escuro, fuso de Brasília e movimento reduzido
- * — nenhuma animação de entrada sai pela metade. Do print, fica a coluna
- * central de 1380×929 (do logo aos botões do cabeçalho), reduzida para
- * 1280×862. Com `print` no projetos.json (endereço de uma imagem), ela vale no
- * lugar do print automático, com o mesmo recorte.
+ * — nenhuma animação de entrada sai pela metade. O print é a tela INTEIRA, de
+ * ponta a ponta, reduzida para 1600×800. Até 16/12/2026 ele recortava a coluna
+ * central de 1380px, e bastou o Fileosophy alargar o cabeçalho para o logo e o
+ * seletor de idioma ficarem de fora. Com `print` no projetos.json (endereço de
+ * uma imagem), ela vale no lugar do print automático, ajustada ao 2:1.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -35,8 +36,7 @@ import { projectSlug, SHOT, validateProjects } from '../src/data/portfolio.js'
 import { openBrowser } from './lib/browser.mjs'
 import { publicDir, repoRoot } from './lib/mark.mjs'
 
-const SCREEN = { width: 1910, height: 929 }
-const CROP = { width: 1380, height: 929 }
+const SCREEN = { width: 1920, height: 960 }
 /** Respiro depois do `load`: fontes, imagens tardias e dados (clima, hora). */
 const SETTLE_MS = 5000
 
@@ -100,7 +100,7 @@ async function navigate(page, url) {
   await loaded
 }
 
-/** Print do site no ar: tela 1910×929, coluna central de 1380, saída 1280×862. */
+/** Print do site no ar: a tela inteira de 1920×960, reduzida para 1600×800. */
 async function shootLive(page, url) {
   await prepare(page, SCREEN)
   await navigate(page, url)
@@ -110,15 +110,15 @@ async function shootLive(page, url) {
   await new Promise((resolve) => setTimeout(resolve, 400))
   const { data } = await page.send('Page.captureScreenshot', {
     format: 'png',
-    clip: { x: (SCREEN.width - CROP.width) / 2, y: 0, width: CROP.width, height: CROP.height, scale: SHOT.width / CROP.width },
+    clip: { x: 0, y: 0, width: SCREEN.width, height: SCREEN.height, scale: SHOT.width / SCREEN.width },
   })
   return Buffer.from(data, 'base64')
 }
 
 /**
- * Print enviado como imagem (`print` no projetos.json): o mesmo recorte do
- * automático — a imagem cobre 1280×862 alinhada pelo TOPO e pelo CENTRO
- * (`object-fit: cover`). Num print de tela cheia isso é a coluna central.
+ * Print enviado como imagem (`print` no projetos.json): a imagem cobre
+ * 1600×800 alinhada pelo TOPO e pelo CENTRO (`object-fit: cover`). Um print de
+ * tela cheia de um monitor Full HD entra praticamente inteiro.
  */
 async function shootImage(page, url) {
   const response = await fetch(url)

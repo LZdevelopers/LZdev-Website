@@ -20,13 +20,28 @@ import { Section, SectionHeader } from '../primitives/Section'
 
 /**
  * Largura que a moldura ocupa na tela, para o navegador escolher a variante
- * WebP certa ANTES de saber o layout: a coluna da captura no desktop (≈560px),
+ * WebP certa ANTES de saber o layout: a coluna da captura no desktop (≈680px),
  * e o card inteiro menos os respiros no tablet e no celular.
  */
-const SHOT_SIZES = '(min-width: 1024px) 560px, (min-width: 640px) calc(100vw - 172px), calc(100vw - 84px)'
+const SHOT_SIZES = '(min-width: 1024px) 680px, (min-width: 640px) calc(100vw - 172px), calc(100vw - 84px)'
+
+/** "https://fileosophy.lzdev.com.br/" → "fileosophy.lzdev.com.br", para a barra da janela. */
+const hostOf = (url) => {
+  try {
+    return new URL(url).host
+  } catch {
+    return ''
+  }
+}
 
 /**
- * Moldura da captura. Mostra a imagem real quando existe; senão, espera.
+ * Moldura da captura: uma janela de navegador (três bolinhas e a barra de
+ * endereço com o domínio do projeto) e, dentro dela, o print da tela INTEIRA.
+ *
+ * A área do print tem a MESMA proporção do arquivo (2:1, ver SHOT em
+ * data/portfolio.js), em qualquer tela: nada é cortado. Antes a moldura
+ * esticava até a altura do texto e recortava o print pelas laterais — e o
+ * visitante via um pedaço do site, sem o logo.
  *
  * Com variantes em src/data/images.json (geradas por `npm run images`), a
  * captura vira um <picture>: o navegador baixa só o WebP na largura da tela, e
@@ -34,12 +49,31 @@ const SHOT_SIZES = '(min-width: 1024px) 560px, (min-width: 640px) calc(100vw - 1
  * o <picture> do layout — quem continua sendo dimensionado pela moldura é o
  * <img>, exatamente como antes.
  */
-function ProjectShot({ image, shot, name }) {
+function ProjectShot({ image, shot, name, url }) {
   const { ui } = useContent()
   const variants = image ? optimized[image] : null
+  const host = hostOf(url)
 
   return (
-    <div className="relative aspect-16/10 overflow-hidden rounded-[1rem] border border-white/10 bg-surface-2 lg:aspect-auto lg:h-full">
+    <div className="overflow-hidden rounded-[1rem] border border-white/10 bg-surface-2 shadow-[0_24px_60px_-30px_rgb(0_0_0/0.9)]">
+      {/* Barra da janela: decorativa — o domínio já está no botão "Abrir o
+          site no ar", e o leitor de tela não precisa ouvi-lo duas vezes. */}
+      <div aria-hidden="true" className="flex items-center gap-3 border-b border-white/8 bg-white/[0.03] px-3 py-2 sm:px-4 sm:py-2.5">
+        <span className="flex shrink-0 gap-1.5">
+          <span className="size-2.5 rounded-full bg-[#ff5f57]" />
+          <span className="size-2.5 rounded-full bg-[#febc2e]" />
+          <span className="size-2.5 rounded-full bg-[#28c840]" />
+        </span>
+        {host ? (
+          <span className="mx-auto min-w-0 max-w-[70%] flex-1 truncate rounded-full bg-white/[0.06] px-3 py-1 text-center text-[0.7rem] text-faint sm:text-xs">
+            {host}
+          </span>
+        ) : null}
+        {/* Contrapeso das bolinhas: mantém o endereço no centro da barra. */}
+        <span className="w-[2.625rem] shrink-0" />
+      </div>
+
+      <div className="relative aspect-[2/1] overflow-hidden">
       {image ? (
         <picture className="contents">
           {variants ? (
@@ -52,17 +86,15 @@ function ProjectShot({ image, shot, name }) {
           <img
             src={image}
             alt={fill(ui.projects.shotAlt, { name })}
-            /* Dimensão real do arquivo, vinda de `shot` no data/site.js: reserva o
-               espaço antes da imagem chegar — sem isso o card salta quando ela
-               carrega. A moldura tem proporção própria e recorta por cima. */
+            /* Dimensão real do arquivo (`shot`): reserva o espaço antes da
+               imagem chegar — sem isso o card salta quando ela carrega. */
             width={shot?.width}
             height={shot?.height}
             loading="lazy"
             decoding="async"
-            /* Ancorada no topo: a moldura vai de 1,28 (desktop estreito) a 1,6
-               (celular), e o recorte pelo centro tirava primeiro o cabeçalho do
-               site — justo o que identifica o projeto. O zoom do hover cresce
-               para baixo pelo mesmo motivo. */
+            /* Mesma proporção da moldura: `object-cover` não corta nada aqui,
+               só protege de um print fora do padrão (aí corta por baixo, nunca
+               o cabeçalho). O zoom do hover cresce para baixo pelo mesmo motivo. */
             className="size-full origin-top object-cover object-top transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]"
           />
         </picture>
@@ -77,6 +109,7 @@ function ProjectShot({ image, shot, name }) {
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }
@@ -90,8 +123,10 @@ function ProjectSlide({ project }) {
   const live = Boolean(project.url)
 
   return (
-    <article className="group grid gap-6 rounded-[var(--radius-xl2)] border border-white/8 bg-surface/40 p-5 border-gradient sm:p-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-stretch lg:gap-8 lg:p-7">
-      <ProjectShot image={project.image} shot={project.shot} name={project.name} />
+    /* Print em 3/5 da largura (antes 1,15 : 1): é o print que mostra o
+       projeto, e numa coluna estreita a tela inteira do site vira miniatura. */
+    <article className="group grid gap-6 rounded-[var(--radius-xl2)] border border-white/8 bg-surface/40 p-5 border-gradient sm:p-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center lg:gap-8 lg:p-7">
+      <ProjectShot image={project.image} shot={project.shot} name={project.name} url={project.url} />
 
       <div className="flex flex-col">
         <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">
